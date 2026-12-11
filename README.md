@@ -1,12 +1,18 @@
 <div align="center">
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="public/img/logo_flowpos_horizontal_blanco.svg">
+  <source media="(prefers-color-scheme: light)" srcset="public/img/logo_flowpos_horizontal.svg">
+  <img src="public/img/logo_flowpos_horizontal_neutro.svg" alt="FlowPOS" width="360">
+</picture>
+
 # FlowPOS
 
 Aplicación web open source para gestión de ventas e inventario, construida con PHP, MariaDB y AdminLTE.
 
 Base reusable para proyectos de punto de venta y referencia de arquitectura MVC clásica sin framework.
 
-![PHP](https://img.shields.io/badge/PHP-7.4%2B-777BB4?logo=php&logoColor=white)
+![PHP](https://img.shields.io/badge/PHP-8.2%2B-777BB4?logo=php&logoColor=white)
 ![MariaDB/MySQL](https://img.shields.io/badge/DB-MariaDB%20%7C%20MySQL-003545?logo=mariadb&logoColor=white)
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 ![Status](https://img.shields.io/badge/status-active-success)
@@ -27,7 +33,7 @@ Base reusable para proyectos de punto de venta y referencia de arquitectura MVC 
 
 | Capa      | Tecnologías                                                                 |
 | --------- | --------------------------------------------------------------------------- |
-| Backend   | PHP 7.4+, MariaDB/MySQL, PDO                                                |
+| Backend   | PHP 8.2+, MariaDB/MySQL, PDO                                                |
 | Frontend  | Bootstrap 4, AdminLTE 3, jQuery, Chart.js, DataTables, Select2, SweetAlert2 |
 | Librerías | TCPDF, FontAwesome, Moment.js                                               |
 
@@ -58,7 +64,7 @@ Gestión de catálogo, categorías, precios y control de stock.
 ## Requisitos
 
 - Apache 2.4+ con `mod_rewrite`
-- PHP 7.4+ con extensiones `pdo_mysql`, `gd`, `mbstring`, `zip`
+- PHP 8.2+ con extensiones `pdo_mysql`, `gd`, `mbstring`, `zip`
 - MariaDB 10.3+ o MySQL 5.7+
 - XAMPP/LAMP (recomendado para entorno local)
 
@@ -82,7 +88,7 @@ Variables principales:
 | Variable       | Descripción                      | Ejemplo                     |
 | -------------- | -------------------------------- | --------------------------- |
 | `APP_NAME`     | Nombre visible de la aplicación  | `FlowPOS`                   |
-| `APP_VERSION`  | Versión actual de la aplicación  | `1.3.0`                     |
+| `APP_VERSION`  | Versión actual de la aplicación  | `1.3.1`                     |
 | `APP_CURRENCY` | Símbolo de moneda                | `Bs`, `$`, `€`, `S/`        |
 | `APP_URL`      | URL base (debe terminar con `/`) | `http://localhost/FlowPOS/` |
 | `TIMEZONE`     | Zona horaria PHP                 | `America/La_Paz`            |
@@ -100,6 +106,8 @@ mysql -u root flowpos < database/schema.sql
 ```
 
 ### 4. (Opcional) Cargar datos de ejemplo
+
+`schema.sql` ya incluye los roles, el catálogo de permisos y su asignación inicial, así que se puede iniciar sesión sin este paso; `seed.sql` solo añade datos de demostración.
 
 ```bash
 mysql -u root flowpos < database/seed.sql
@@ -132,9 +140,8 @@ Abrir: `http://localhost/FlowPOS/`
 Los tests son scripts PHP sin dependencias que corren contra una base `flowpos_test`, clonada desde la estructura de `flowpos` la primera vez (nunca tocan los datos reales):
 
 ```bash
-php tests/DashboardConteoTest.php
-php tests/VentaValidacionTest.php
-php tests/VentaStockTest.php
+php tests/run.php                  # todos los tests, check-escape y PHPStan
+php tests/VentaStockTest.php       # o uno solo
 ```
 
 El análisis estático usa PHPStan nivel 1 con un baseline de los hallazgos heredados. Descarga `phpstan.phar` (versión 2.x, desde las releases oficiales de PHPStan) a `tools/` y ejecuta:
@@ -160,12 +167,14 @@ Los permisos granulares se administran por rol (matriz rol×permiso en `views/ro
 ```text
 FlowPOS/
 ├── index.php
-├── .htaccess          # bloquea .env, *.md, *.sql, .git/, database/ y docs/ por HTTP
+├── .htaccess          # bloquea .env, *.md, *.sql, .git/, database/, docs/ y libs/ por HTTP
 ├── database/
 │   ├── schema.sql
 │   ├── seed.sql
 │   └── migrations/
-├── tests/             # tests de caracterización contra la BD flowpos_test (bloqueado por HTTP)
+├── docs/              # guía de identidad visual y capturas del README (bloqueado por HTTP)
+├── scripts/           # herramientas CLI, p. ej. check-escape.php (bloqueado por HTTP)
+├── tests/             # tests contra la BD flowpos_test; `php tests/run.php` los corre todos (bloqueado por HTTP)
 ├── tools/             # herramientas de desarrollo, p. ej. phpstan.phar (bloqueado por HTTP)
 ├── config/
 ├── controllers/
@@ -175,6 +184,10 @@ FlowPOS/
 ├── libs/
 └── public/
 ```
+
+## Identidad visual
+
+Logo, iconos para móvil y reglas de uso (colores, tamaños mínimos, qué logo va dónde) en [`docs/identidad-visual.md`](docs/identidad-visual.md); los archivos están en `public/img/`.
 
 ## Consideraciones de seguridad
 
@@ -199,6 +212,7 @@ FlowPOS/
 
 - **Endurecimiento de seguridad (1.2.8–1.2.10)**: `.htaccess` en la raíz que bloquea `.env`, `.git/`, `database/` y `docs/`; permisos verificados en el servidor en los endpoints AJAX de categorías, empresa y sucursales; XSS por atributos `data-*` y por impresión de DataTables corregido (SweetAlert2 con `titleText`); cookie de sesión `HttpOnly` + `SameSite=Lax`; login sin enumeración de usuarios; errores de BD sin detalle técnico al usuario; sesiones cerradas al desactivar a un usuario o cambiarle el rol; el sistema no puede quedarse sin administradores activos. Tras desplegar, comprueba que `curl -I http://tu-host/.env` responde 403; ver `CHANGELOG.md` [1.2.9] y [1.2.10].
 - **Rendimiento, stock atómico y pruebas (1.3.0)**: los filtros de fecha usan rangos que aprovechan índices nuevos (migración `2026_11_indices_fechas.sql`), el stock se descuenta de forma atómica con un mensaje claro cuando no alcanza, el dashboard deja de contar dos veces las ventas con pago mixto y el conteo de usuarios por sucursal filtra por sucursal. Los endpoints AJAX comparten un guard único (`requireAjaxEndpoint()`), los dashboards por rol una clase base, y se agregan tests de caracterización y PHPStan; ver `CHANGELOG.md` [1.3.0].
+- **Tests, guards y consistencia (1.3.1)**: `php tests/run.php` corre todos los tests, el guard de escape y PHPStan; se cubren autorización, usuarios, compras, rate limiting y sesiones, y se corrigen la edición de usuarios (último administrador, sucursal), la cancelación de compras y la sucursal del recibo. `schema.sql` ya incluye roles y permisos; ver `CHANGELOG.md` [1.3.1].
 - **Auditoría de seguridad (1.2.12)**: el `.htaccess` de la raíz volvía a servir `.env`, `.env.example` y los `*.md` porque un formateador había cambiado los `*` de su regex por `_`; reescrito sin asteriscos y verificado con `curl` (403). Además, el login ya no delata qué cuentas existen por tiempo de respuesta y el `limite` de los dashboards se acota a 1–50; ver `CHANGELOG.md` [1.2.12].
 - **Escape al mostrar y auditoría de sesiones (1.2.11)**: los datos se guardan crudos y se escapan en cada salida (`e()` en PHP, `escapeHtml()` en JS), lo que corrige correos con apóstrofo, contraseñas con símbolos y el doble escape al editar; incluye `scripts/check-escape.php` (guard) y `scripts/decodificar_entidades.php` (migración de datos que se ejecuta una sola vez al desplegar). Sesiones: orden numérico, historial acotado, purga automática de cerradas con más de 180 días y JS compartido. Verificado de punta a punta con Playwright en todos los módulos y roles; ver `CHANGELOG.md` [1.2.11].
 

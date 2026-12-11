@@ -7,6 +7,40 @@ y el versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-11
+
+### Added
+
+- **`php tests/run.php`**: corre cada test en su propio proceso, luego `scripts/check-escape.php` y PHPStan (si existe `tools/phpstan.phar`), y falla si cualquier paso falla. Es el comando de verificación del proyecto.
+- **Tests nuevos**: autorización y reglas de anulación (`AutorizacionTest`), guards de usuarios (`UsuarioGuardsTest`), stock y cancelación de compras (`CompraStockTest`), sucursal del recibo (`VentaReciboSucursalTest`), dashboard general (`DashboardGeneralTest`), conteo por sucursal (`SucursalConteoTest`), rate limiting del login (`RateLimiterTest`), revocación de sesiones (`SesionTokenTest`) y un guard estático que exige CSRF en todo endpoint de escritura (`GuardEndpointsTest`).
+- **`AuthorizationService::rolPuedeAnularVentas()`**: la regla "el vendedor no anula" vive en un solo lugar y la comparten el endpoint y los botones de las vistas.
+- **`database/schema.sql` incluye los roles, el catálogo de permisos y su asignación inicial**; una instalación nueva puede iniciar sesión sin pasos extra.
+
+### Changed
+
+- **Recibo de venta**: muestra la sucursal del vendedor que registró la venta (la primera si no tiene ninguna asignada), en vez de siempre la primera.
+- **Dashboard general**: los contadores y las listas recientes salen de consultas con `COUNT` y `LIMIT` en lugar de cargar tablas completas; fechas y montos nulos o inválidos se muestran como `-` y `0.00` en vez de `Invalid Date` o `NaN`.
+- **Ventas y compras**: al confirmar se bloquean los botones de envío para evitar registrar dos veces el mismo formulario.
+- **`database/seed.sql`** usa `idrol` en lugar de `cargo` y ya no escribe en `permisousuario`.
+- **`config/conexion.php`**: un fallo de conexión se registra en el log y la página muestra un mensaje genérico, sin el detalle del error.
+- **`.htaccess`** bloquea también `libs/` por HTTP (los ejemplos de TCPDF eran ejecutables).
+- Se eliminó código sin uso (`getPorRangoFechas` de ventas y compras, `SucursalController::contarUsuarios`) y se corrigió el typo `vendror/` en `.gitignore`.
+- **Imagen para redes** (`docs/social-preview.png` y su fuente SVG) para la vista previa del repositorio en GitHub y LinkedIn.
+- **Menú lateral**: el enlace de la página actual queda activo y su grupo abierto (`public/js/core/sidebar-activo.js`); un enlace a carpeta mantiene activo su listado en las páginas de detalle y edición. El menú se mueve a `views/layouts/sidebar.php`.
+- **Capturas del README actualizadas** (`docs/screenshots/`) y eliminadas seis imágenes de `public/img/` sin referencias (`AdminLTELogo.png`, `avatar.png`, `e-commerce_logo.png`, `icono_producto.svg`, `icono_venta.png`, `whatsapp.jpg`).
+- **Logo nuevo**: un ticket de venta con la F recortada (`public/img/logo_flowpos.svg`), en la barra lateral y como favicon (`favicon.svg` con un corte simplificado para tamaños pequeños, y `favicon.ico`); reemplaza al icono genérico `logo_ventas.svg`, que se elimina. Incluye versión horizontal con la palabra "FlowPOS" en trazados (color y blanca para fondo oscuro), marca en blanco, iconos para móvil (`apple-touch-icon`, 192, 512 y maskable), `site.webmanifest` y `theme-color`; el login muestra el logo, la barra superior lo muestra en pantallas pequeñas y el README lo usa con variantes para modo claro y oscuro. El recibo muestra el logo del negocio arriba cuando `empresa.imagen` apunta a un PNG o JPG válido y la marca de FlowPOS pequeña al pie. Guía de uso en `docs/identidad-visual.md`.
+- **Versión mínima de PHP documentada: 8.2** (README y `CLAUDE.md`); antes decían 7.4+. La aplicación se desarrolla y prueba en 8.2.12.
+- **`APP_VERSION` subido a `1.3.1`** (`.env` y `.env.example`).
+
+### Fixed
+
+- **Usuarios: el formulario de edición podía desactivar al último administrador activo** y no cerraba sus sesiones; ahora aplica la misma regla que el botón de estado y cierra las sesiones de la cuenta desactivada.
+- **Usuarios: cada edición dejaba `idsucursal` en NULL**; ahora conserva la sucursal actual.
+- **Usuarios: si `crear()` fallaba, la imagen ya subida quedaba huérfana**; ahora se elimina.
+- **Compras: cancelar una compra cuya mercadería ya se vendió** daba un error genérico; ahora responde "No se puede cancelar la compra: parte de la mercadería ya fue vendida" y no cambia el stock.
+- **Compras: una compra cancelada no puede reactivarse** (la actualización de estado solo toca filas activas) y no se aceptan productos inactivos.
+- **`Sucursal::contarUsuarios()`** devuelve entero.
+
 ## [1.3.0] - 2026-11-14
 
 ### Added

@@ -6,7 +6,7 @@ Este archivo proporciona orientación a Claude Code (claude.ai/code) cuando trab
 
 Es una aplicación web PHP/MariaDB que corre sobre XAMPP (Apache + MariaDB). No tiene paso de compilación ni gestor de paquetes — todas las dependencias están incluidas en `libs/` (TCPDF) y `public/` (AdminLTE, Bootstrap, jQuery, etc.).
 
-**Stack:** PHP 7.4+, MariaDB/MySQL, Apache con mod_rewrite, JavaScript vanilla (ES6+), Bootstrap 4 / AdminLTE 3.
+**Stack:** PHP 8.2+, MariaDB/MySQL, Apache con mod_rewrite, JavaScript vanilla (ES6+), Bootstrap 4 / AdminLTE 3.
 
 ## Ejecutar la Aplicación
 
@@ -25,7 +25,7 @@ sudo /opt/lampp/lampp stop
 
 ## Configuración de la Base de Datos
 
-Importar el esquema (solo la primera vez o al resetear):
+Importar el esquema (solo la primera vez o al resetear). `schema.sql` ya incluye los roles, el catálogo de permisos y su asignación inicial, así que una instalación nueva puede iniciar sesión; `seed.sql` solo añade datos de demostración:
 
 ```bash
 mysql -u root flowpos < database/schema.sql
@@ -45,7 +45,7 @@ Ajustar los valores en `.env` — `config/env.php` lo carga automáticamente:
 
 ```
 APP_NAME=FlowPOS
-APP_VERSION=1.3.0
+APP_VERSION=1.3.1
 APP_CURRENCY=Bs
 DB_HOST=localhost
 DB_NAME=flowpos
@@ -75,7 +75,7 @@ La aplicación sigue un patrón MVC personalizado **sin router**. No hay un fron
 
 1. **`index.php`** — punto de entrada autenticado; resuelve el rol del usuario contra la base de datos (`rol.dashboard`, nunca contra el dato de sesión) y despacha a la vista de dashboard correspondiente
 2. **`views/layouts/session.php`** — incluido en prácticamente todas las páginas; inicia la sesión PHP, carga `.env`, define `$URL` y provee las funciones de autenticación (`isAuthenticated()`, `requireLogin()`, `getCurrentUser()`), el helper de escape `e()` y CSRF (`generateCSRFToken()`, `verifyCSRFToken()`, `csrfField()`, `csrfMetaTag()`, `getRequestCSRFToken()`, `requireCSRF()`, `getSafeRedirectBack()`). `requireRole()` fue código muerto y se eliminó en la migración a RBAC — no reintroducirlo (ver "Errores conocidos")
-3. **`views/layouts/header.php`** — incluido después de session; llama a `requireLogin()`, instancia `AuthorizationService`, renderiza el `<head>` y navbar de AdminLTE
+3. **`views/layouts/header.php`** — incluido después de session; llama a `requireLogin()`, instancia `AuthorizationService`, renderiza el `<head>` y navbar de AdminLTE e incluye el menú lateral de `views/layouts/sidebar.php`; `public/js/core/sidebar-activo.js` marca como activo el enlace de la página actual (un enlace a carpeta cubre `show.php`/`update.php`; uno a archivo, solo esa página) y abre su grupo
 4. **`views/layouts/footer.php`** y **`views/layouts/mensajes.php`** — cierran el HTML y renderizan mensajes flash de `$_SESSION['mensaje']` con SweetAlert2
 
 ### Rol de los Directorios
@@ -90,6 +90,7 @@ La aplicación sigue un patrón MVC personalizado **sin router**. No hay un fron
 | `libs/`                          | Librerías de terceros empaquetadas — solo TCPDF para generación de PDFs                                                                                                                                                                    |
 | `public/js/modules/`             | Archivos JavaScript por módulo (un subdirectorio por módulo)                                                                                                                                                                               |
 | `public/js/core/common-utils.js` | Utilidades JS compartidas                                                                                                                                                                                                                  |
+| `docs/`                          | `identidad-visual.md` (guía del logo: archivos de `public/img/`, colores, tamaños mínimos y qué logo va en cada documento) y `screenshots/` (capturas del README); bloqueado por `.htaccess` |
 | `tests/`, `tools/`               | Tests de caracterización (`php tests/<X>Test.php`, contra la BD `flowpos_test`) y herramientas de desarrollo (`phpstan.phar`, ignorado por git); ambos con `.htaccess` `Require all denied`                                                |
 | `scripts/`                       | Herramientas CLI bloqueadas por `.htaccess`: `check-escape.php` (guard de escape, ver "Errores conocidos") y `decodificar_entidades.php` (migración de datos, una sola pasada)                                                             |
 | `public/uploads/`                | Imágenes subidas por usuarios (productos/, clientes/, usuarios/)                                                                                                                                                                           |
@@ -107,7 +108,7 @@ $pdo = Conexion::getInstance()->getConnection();
 
 El control de acceso real de cada vista y cada endpoint de acción es **`AuthorizationService::tienePermisoNombre($idusuario, '<modulo>')`** (permiso granular por módulo) combinado, donde aplica, con **`AuthorizationService::esAdministrador($idusuario)`**. `AuthorizationService` resuelve permisos y estado de administrador contra las tablas `rol` / `rolpermiso` (con memo-cache por request); los administradores evitan todas las verificaciones. `requireRole()` es código muerto eliminado — no reintroducirlo.
 
-Restricciones a nivel de **una sola acción** dentro de un módulo (no de todo el módulo): rol-check puntual en el controlador con `strtolower($_SESSION['usuario_rol']) === '<rol>'` como barrera real (el POST directo evade ocultar el botón en la vista), no ampliando el catálogo `permiso`. Ver "Errores conocidos".
+Restricciones a nivel de **una sola acción** dentro de un módulo (no de todo el módulo): rol-check puntual en el controlador (para anular ventas, `AuthorizationService::rolPuedeAnularVentas()`, que vistas y controlador comparten) como barrera real (el POST directo evade ocultar el botón en la vista), no ampliando el catálogo `permiso`. Ver "Errores conocidos".
 
 Roles de usuario (nombres en minúsculas): `administrador`, `supervisor`, `vendedor`. Cada usuario tiene un `idrol`; los permisos se administran por rol en `views/roles/permisos.php` (matriz rol×permiso), no por cuenta individual.
 
@@ -128,8 +129,8 @@ Todo endpoint de escritura bajo `controllers/*/` que reciba `POST` debe invocar 
 - **Conteos por fila en listados**: los `getAll()` de `Categoria`, `Empresa`, `Sucursal` y `Rol` traen `total_productos`/`total_sucursales`/`total_usuarios` con una subconsulta; no llamar `contar*()` dentro de un `foreach` (N+1). Los `contar*()` quedan para validaciones puntuales.
 - **Estadísticas con `JOIN pagoventa`**: una venta con pago mixto tiene varias filas de pago; todo `COUNT` sobre ese `JOIN` debe ser `COUNT(DISTINCT v.idventa)`.
 - **Stock atómico**: `Venta::actualizarStockProducto()` descuenta con `UPDATE … WHERE stock >= :minimo` y comprueba `rowCount()`; si no alcanza lanza "Stock insuficiente para completar la venta" y `crear()` revierte la transacción. No volver a confiar en el `CHECK` de la BD ni en un `SELECT` previo (condición de carrera). `VentaController::validarReferencias()` suma las líneas del mismo producto.
-- **Tests**: `tests/bootstrap.php` apunta la app a `flowpos_test` (la clona la primera vez y aborta si la conexión no es esa); datos de prueba con ids altos o marcador propio y limpieza al final de cada test. Un test nuevo de caracterización debe fallar contra el código anterior al fix.
-- **PHPStan**: nivel 1 con `phpstan-baseline.neon` (356 hallazgos heredados, 327 de variables de vistas); `php tools/phpstan.phar analyse --memory-limit=512M` debe terminar sin errores. El baseline solo se regenera cuando baja.
+- **Tests**: `php tests/run.php` corre cada `tests/*Test.php` en su propio proceso, luego `scripts/check-escape.php` y PHPStan (si existe `tools/phpstan.phar`), y sale con 1 si algo falla; es el comando de verificación del proyecto (la configuración local `.baton.conf` está en `.gitignore`). `tests/bootstrap.php` apunta la app a `flowpos_test` (la clona la primera vez y aborta si la conexión no es esa); datos de prueba con ids altos o marcador propio y limpieza al final de cada test. Un test nuevo de caracterización debe fallar contra el código anterior al fix. `tests/GuardEndpointsTest.php` falla si un script de escritura de `controllers/` no declara su guard.
+- **PHPStan**: nivel 1 con `phpstan-baseline.neon` (335 hallazgos heredados, la mayoría variables de vistas); `php tools/phpstan.phar analyse --memory-limit=512M` debe terminar sin errores. El baseline solo se regenera cuando baja.
 
 ### Tablas Principales de la Base de Datos
 
@@ -148,6 +149,8 @@ Todo endpoint de escritura bajo `controllers/*/` que reciba `POST` debe invocar 
 ### Datos de Dashboard vía AJAX
 
 Los dashboards por rol (`views/dashboard/dashboard*.php`) no reciben datos precargados desde el controlador de vista — el JS del módulo hace `fetch()` a un endpoint dedicado en `controllers/dashboard/` (ej. `get_general_dashboard_data.php`) que devuelve JSON. Cada sección del payload se condiciona con `AuthorizationService::tienePermisoNombre()`: si el usuario no tiene el permiso, la clave se omite del JSON (no se envía vacía ni con datos parciales) y el frontend muestra "Sin acceso a esta información" en su lugar. Al agregar una sección nueva a un dashboard, seguir este mismo patrón de permiso-por-sección en el endpoint, no en la vista.
+
+El dashboard general no carga tablas completas: `Producto::contarTodos()`/`contarStockBajo()`, `Categoria::contarTodas()`, `Venta::getRecientes()` y `Cliente::getRecientes()` devuelven conteos y las últimas filas con `COUNT`/`LIMIT`; usar estos métodos y no `count(getAll())`.
 
 CSS compartido entre los 3 dashboards por rol vive en `public/css/modules/dashboard/dashboard.css` — evitar duplicar `<style>` inline por vista; agregar ahí lo que aplique a más de un rol.
 
@@ -192,6 +195,11 @@ Se asignan en `$_SESSION['mensaje']` (cadena de texto) y `$_SESSION['icono']` (�
 Los recibos se generan con TCPDF desde `libs/TCPDF-main/`. Los PDFs se emiten marcados como "sin valor fiscal".
 
 ### Errores conocidos y lecciones aprendidas
+
+- **Una regla de negocio con dos caminos de entrada debe vivir en un solo lugar y probarse por ambos**: el botón de estado de usuarios impedía desactivar al último administrador, pero el formulario de edición (`estado=0`) no, y tampoco cerraba las sesiones. Al añadir una restricción a un endpoint, buscar los otros que mutan el mismo campo (`grep` del nombre de la columna) y cubrirlos con un test que falle contra el código anterior (`tests/UsuarioGuardsTest.php`).
+- **Un `UPDATE` que escribe todas las columnas pisa con NULL las que el formulario no envía**: `UsuarioController::actualizar()` dejaba `idsucursal` en NULL en cada edición porque el formulario no tiene ese campo. Los campos fuera del formulario se rellenan desde el registro actual antes de actualizar.
+- **Revertir stock exige la misma atomicidad que descontarlo**: `Compra::cancelar()` resta con `WHERE stock >= :n` y comprueba `rowCount()`; si la mercadería ya se vendió, lanza un mensaje de negocio en vez de depender del `CHECK` de la BD. Una compra cancelada no se reactiva (`actualizarEstado($id, 1)` solo toca filas activas).
+- **PHPStan: un uso nuevo de una variable de vista ya baselineada sube el conteo y rompe el análisis**: al añadir `$URL`, `$appName` o `$appVersion` en `header.php`/`login.php`, reutilizar variables ya definidas en el archivo (`$rutaPublic`, `$rutaImg`, `$sufijoVersion`) en vez de usarlas otra vez; si un bloque se mueve a otro archivo, declarar sus variables con `@var` y bajar el conteo del baseline (solo puede bajar).
 
 - **`json_encode(array_filter(...))` sin reindexar produce un objeto JS, no un array**: `array_filter()` preserva las claves originales del array; si estas dejan de ser secuenciales desde 0, `json_encode()` serializa el resultado como objeto (`{"2":...,"5":...}`) en vez de array (`[...]`). Cualquier JS que reciba ese dato vía `data-*`/`.data()` y llame `.forEach()`/`.map()` sobre él falla con `TypeError: x.forEach is not a function`. Envolver siempre con `array_values()` antes de `json_encode()` cuando el array pasó por `array_filter()` (ver `views/ventas/create.php`, `data-productos`).
 - **Tablas anchas (5+ columnas) en vistas con inputs por celda no deben depender solo de `.table-responsive`**: el scroll horizontal oculta columnas fuera de la vista sin indicarlo, mala UX en móvil. Para tablas editables tipo carrito (`views/ventas/create.php`, `#tabla-productos`), usar un breakpoint (`@media (max-width: 767.98px)`) que convierta `<tr>`/`<td>` a `display: block` con `data-label` en cada `<td>` para mostrar la etiqueta de columna como pseudo-elemento `::before`, formando tarjetas apiladas en vez de forzar scroll lateral.

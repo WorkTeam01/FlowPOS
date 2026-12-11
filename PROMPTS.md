@@ -41,7 +41,7 @@ sin framework y desarrollo web con PHP puro.
 
 [Contexto]
 Proyecto: FlowPOS — PHP MVC personalizado sin router ni Composer.
-Stack: PHP 7.4+, MariaDB/MySQL, Apache mod_rewrite, JavaScript vanilla ES6+,
+Stack: PHP 8.2+, MariaDB/MySQL, Apache mod_rewrite, JavaScript vanilla ES6+,
        Bootstrap 4 / AdminLTE 3, jQuery, DataTables, SweetAlert2, Select2, TCPDF.
 Sin framework, sin Composer — dependencias incluidas en libs/ y public/.
 Versionado: `APP_VERSION` en `.env` + registro de cambios en `CHANGELOG.md`.
@@ -94,7 +94,7 @@ sin framework y desarrollo web con PHP puro.
 
 [Contexto]
 Proyecto: FlowPOS — PHP MVC personalizado sin router ni Composer.
-Stack: PHP 7.4+, MariaDB/MySQL, Apache mod_rewrite, JavaScript vanilla ES6+,
+Stack: PHP 8.2+, MariaDB/MySQL, Apache mod_rewrite, JavaScript vanilla ES6+,
        Bootstrap 4 / AdminLTE 3, jQuery, DataTables, SweetAlert2, Select2, TCPDF.
 Versionado: `APP_VERSION` en `.env` + `CHANGELOG.md`.
 
@@ -165,7 +165,7 @@ de aplicaciones MVC y MySQL/MariaDB.
 
 [Contexto]
 Proyecto: FlowPOS — PHP MVC personalizado sin router ni Composer.
-Stack: PHP 7.4+, PDO/MariaDB, jQuery, AdminLTE 3, JavaScript vanilla.
+Stack: PHP 8.2+, PDO/MariaDB, jQuery, AdminLTE 3, JavaScript vanilla.
 Archivo donde ocurre el error: [ruta completa]
 Función/sección afectada: [nombre o descripción]
 
@@ -258,7 +258,7 @@ custom sin framework, diseño de base de datos y patrones de diseño.
 
 [Contexto]
 Proyecto: FlowPOS — PHP MVC personalizado sin router ni Composer.
-Stack actual: PHP 7.4+, MariaDB, PDO Singleton (Conexion::getInstance()),
+Stack actual: PHP 8.2+, MariaDB, PDO Singleton (Conexion::getInstance()),
               session.php como hub de autenticación/autorización,
               AuthorizationService para permisos granulares,
               ImagenService para uploads, TCPDF para PDFs.
@@ -303,7 +303,7 @@ sin framework, diseño de base de datos y seguridad web.
 
 [Contexto]
 Proyecto: FlowPOS — PHP MVC personalizado sin router ni Composer.
-Stack: PHP 7.4+, MariaDB/MySQL, Apache mod_rewrite, JavaScript vanilla ES6+,
+Stack: PHP 8.2+, MariaDB/MySQL, Apache mod_rewrite, JavaScript vanilla ES6+,
        Bootstrap 4 / AdminLTE 3, jQuery, DataTables, SweetAlert2, Select2, TCPDF.
 Versionado: `APP_VERSION` en `.env` + `CHANGELOG.md`.
 
@@ -371,5 +371,5 @@ Devuelve en este orden:
 
 ---
 
-_Última actualización: 2026-11-14 (1.3.0)_
+_Última actualización: 2026-12-11 (1.3.1)_
 _Mantener sincronizado con CLAUDE.md al hacer cambios de arquitectura._
