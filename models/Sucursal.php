@@ -371,7 +371,7 @@ public function contarUsuarios($idSucursal)
         $stmt = $this->conexion->prepare($query);
         $stmt->bindParam(':id', $idSucursal, PDO::PARAM_INT);
         $stmt->execute();
-        return $stmt->fetchColumn();
+        return (int) $stmt->fetchColumn();
     } catch (PDOException $e) {
         $this->lastError = $e->getMessage();
         return 0;

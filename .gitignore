@@ -9,10 +9,11 @@
 .claude/
 
 # Archivos del sistema
-vendror/
+vendor/
 .DS_Store
 Thumbs.db
 bash.exe.stackdump
+.baton.conf
 
 # IDEs y editores
 .idea/

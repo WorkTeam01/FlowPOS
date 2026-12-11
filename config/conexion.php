@@ -80,9 +80,11 @@ class Conexion
                 error_log("Advertencia: No se pudo establecer correctamente la zona horaria de MariaDB. Solicitada: {$timezone_offset}, Actual: {$set_tz}");
             }
         } catch (Exception $e) {
-            die("Error de configuración: " . $e->getMessage());
+            error_log("Error de configuración: " . $e->getMessage());
+            die("Error de configuración. Revise el registro de errores del servidor.");
         } catch (PDOException $e) {
-            die("Error de conexión a la base de datos: " . $e->getMessage());
+            error_log("Error de conexión a la base de datos: " . $e->getMessage());
+            die("Error de conexión a la base de datos. Revise el registro de errores del servidor.");
         }
     }
 

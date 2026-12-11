@@ -223,3 +223,27 @@ CREATE TABLE intento_login (
   INDEX idx_intento_ip_fecha (ip, fecha),
   INDEX idx_intento_ident_fecha (identificador, fecha)
 );
+
+-- Datos de sistema que la aplicación necesita para iniciar sesión: roles,
+-- catálogo de permisos (los nombres son un contrato con el código) y la
+-- asignación inicial rol↔permiso.
+INSERT INTO rol (idrol, nombre, descripcion, es_sistema, es_admin, dashboard) VALUES
+(1, 'administrador', 'Acceso total al sistema', 1, 1, 'dashboard.php'),
+(2, 'supervisor', 'Supervisa vendedores y operaciones', 1, 0, 'dashboard_supervisor.php'),
+(3, 'vendedor', 'Registra ventas y clientes', 1, 0, 'dashboard_vendedor.php');
+
+INSERT INTO permiso (nombre) VALUES
+('perfil'), ('ventas'), ('clientes'), ('productos'), ('categorias'), ('compras'),
+('empresa'), ('sucursales'), ('usuarios'), ('permisos'), ('sesiones'),
+('dashboard_supervisor'), ('dashboard_vendedor');
+
+INSERT INTO rolpermiso (idrol, idpermiso)
+SELECT 1, idpermiso FROM permiso;
+
+INSERT INTO rolpermiso (idrol, idpermiso)
+SELECT 2, idpermiso FROM permiso
+WHERE nombre IN ('perfil','ventas','clientes','productos','categorias','compras','sesiones','dashboard_supervisor');
+
+INSERT INTO rolpermiso (idrol, idpermiso)
+SELECT 3, idpermiso FROM permiso
+WHERE nombre IN ('perfil','ventas','clientes','dashboard_vendedor');

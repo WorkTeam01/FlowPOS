@@ -260,15 +260,4 @@ class SucursalController
         
         return $estadisticas;
     }
-
-    /**
-     * Obtiene el número de usuarios asociados a una sucursal
-     * 
-     * @param int $idSucursal ID de la sucursal
-     * @return int Número de usuarios activos
-     */
-    public function contarUsuarios($idSucursal)
-    {
-        return $this->modelo->contarUsuarios($idSucursal);
-    }
 }

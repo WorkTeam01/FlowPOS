@@ -110,7 +110,7 @@ class RolController
      *
      * Regla de seguridad: un rol con es_sistema=1 no puede renombrarse (nombre
      * y dashboard quedan fijos), solo su descripción es editable. es_admin no
-     * es editable desde esta fase (sin matriz todavía).
+     * es editable desde este formulario; los permisos se asignan en la matriz de roles.
      *
      * @return array Respuesta JSON con el resultado de la operación
      */
