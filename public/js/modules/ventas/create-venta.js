@@ -279,6 +279,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // Añadir la confirmación de formulario con SweetAlert2
     document.getElementById('form-venta').addEventListener('submit', function (e) {
         e.preventDefault();
+        if (this.dataset.enviando) return;
 
         // Verificar cantidad/precio de los productos agregados
         if (!validarFilasProductos()) {
@@ -323,6 +324,8 @@ document.addEventListener('DOMContentLoaded', function () {
             if (result.isConfirmed) {
                 // Preparar campos adicionales para el formulario
                 prepareDynamicFields(this, tipoPago);
+                this.dataset.enviando = '1';
+                this.querySelectorAll('[type="submit"]').forEach(btn => { btn.disabled = true; });
                 this.submit();
             }
         });

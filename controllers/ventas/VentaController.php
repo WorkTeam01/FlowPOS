@@ -383,7 +383,7 @@ class VentaController
             'transferencia' => ['fas fa-exchange-alt', 'badge-secondary'],
         ];
 
-        return $mapa[strtolower(trim($metodoPago ?? ''))] ?? ['fas fa-money-bill-alt', 'badge-secondary'];
+        return $mapa[strtolower(trim($metodoPago))] ?? ['fas fa-money-bill-alt', 'badge-secondary'];
     }
 
     /**

@@ -86,6 +86,28 @@ class Venta
      * 
      * @return array Lista de ventas
      */
+    /**
+     * Las últimas ventas, en el mismo orden que getAll(), sin traer toda la tabla
+     *
+     * @param int $limite
+     * @return array
+     */
+    public function getRecientes($limite)
+    {
+        try {
+            $stmt = $this->conexion->prepare("SELECT v.idventa, v.totalventa, v.fechacreacion
+                      FROM {$this->tabla} v
+                      JOIN usuarios u ON v.idusuario = u.idusuario
+                      ORDER BY v.idventa DESC LIMIT :limite");
+            $stmt->bindValue(':limite', (int) $limite, PDO::PARAM_INT);
+            $stmt->execute();
+            return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        } catch (PDOException $e) {
+            $this->lastError = $e->getMessage();
+            return [];
+        }
+    }
+
     public function getAll()
     {
         try {
@@ -158,10 +180,19 @@ class Venta
             $empresa = $stmtEmpresa->fetch(PDO::FETCH_ASSOC);
 
             // Obtener datos de la sucursal
-            $querySucursal = "SELECT nombre as nombre_sucursal FROM sucursal LIMIT 1";
-            $stmtSucursal = $this->conexion->prepare($querySucursal);
+            $stmtSucursal = $this->conexion->prepare(
+                "SELECT s.nombre as nombre_sucursal FROM sucursal s
+                 JOIN usuarios u ON u.idsucursal = s.idsucursal
+                 WHERE u.idusuario = :idusuario"
+            );
+            $stmtSucursal->bindValue(':idusuario', (int) $venta['idusuario'], PDO::PARAM_INT);
             $stmtSucursal->execute();
             $sucursal = $stmtSucursal->fetch(PDO::FETCH_ASSOC);
+            if (!$sucursal) {
+                // Vendedor sin sucursal asignada: se conserva la primera como antes.
+                $sucursal = $this->conexion->query("SELECT nombre as nombre_sucursal FROM sucursal ORDER BY idsucursal LIMIT 1")
+                    ->fetch(PDO::FETCH_ASSOC);
+            }
 
             // Agregar detalles y pagos a la venta
             $venta['detalles'] = $detalles;
@@ -394,35 +425,6 @@ class Venta
         }
 
         return true;
-    }
-
-    /**
-     * Obtiene las ventas por rango de fechas
-     * 
-     * @param string $fechaInicio Fecha de inicio (formato YYYY-MM-DD)
-     * @param string $fechaFin Fecha de fin (formato YYYY-MM-DD)
-     * @return array Lista de ventas en el rango de fechas
-     */
-    public function getPorRangoFechas($fechaInicio, $fechaFin)
-    {
-        try {
-            $query = "SELECT v.*, 
-                      CONCAT(c.nombres, ' ', c.apellidopaterno) as cliente_nombre,
-                      u.nombre as usuario_nombre 
-                      FROM {$this->tabla} v
-                      LEFT JOIN cliente c ON v.idcliente = c.idcliente
-                      JOIN usuarios u ON v.idusuario = u.idusuario
-                      WHERE v.fechacreacion >= :fechaInicio AND v.fechacreacion < DATE_ADD(:fechaFin, INTERVAL 1 DAY)
-                      ORDER BY v.fechacreacion DESC";
-            $stmt = $this->conexion->prepare($query);
-            $stmt->bindParam(':fechaInicio', $fechaInicio, PDO::PARAM_STR);
-            $stmt->bindParam(':fechaFin', $fechaFin, PDO::PARAM_STR);
-            $stmt->execute();
-            return $stmt->fetchAll(PDO::FETCH_ASSOC);
-        } catch (PDOException $e) {
-            $this->lastError = $e->getMessage();
-            return [];
-        }
     }
 
     /**
