@@ -226,7 +226,7 @@ try {
 
     // Create PDF
     $is_mobile = isMobile();
-    $pdf = new TCPDF('P', 'mm', array(80, 215), true, 'UTF-8', false);
+    $pdf = new TCPDF('P', 'mm', array(80, 225), true, 'UTF-8', false);
     $font_size = 9;
     $margin = 3;
 
@@ -242,6 +242,16 @@ try {
     $pdf->SetAutoPageBreak(TRUE, $margin);
     $pdf->AddPage();
     $pdf->SetFont('helvetica', '', $font_size);
+
+    // Logo del negocio (columna empresa.imagen); sin archivo válido el recibo sale como antes.
+    $archivoLogo = __DIR__ . '/../../public/uploads/empresas/' . basename((string) ($venta['empresa']['imagen'] ?? ''));
+    $medidasLogo = is_file($archivoLogo) ? @getimagesize($archivoLogo) : false;
+    if ($medidasLogo && in_array($medidasLogo[2], [IMAGETYPE_PNG, IMAGETYPE_JPEG], true)) {
+        $altoLogo = min(14, 40 * $medidasLogo[1] / $medidasLogo[0]);
+        $anchoLogo = $altoLogo * $medidasLogo[0] / $medidasLogo[1];
+        $pdf->Image($archivoLogo, (80 - $anchoLogo) / 2, $pdf->GetY(), $anchoLogo, $altoLogo);
+        $pdf->SetY($pdf->GetY() + $altoLogo + 2);
+    }
 
     // Set header content
     $html = <<<EOD
@@ -465,6 +475,12 @@ EOD;
 <br><p style="text-align: center;">¡GRACIAS POR SU COMPRA!</p>
 EOD;
     $pdf->writeHTML($html, true, false, true, '');
+
+    // Marca del software al pie, en negro porque la impresora térmica es monocromática.
+    $pdf->Image(__DIR__ . '/../../public/img/logo_flowpos_negro.png', (80 - 8) / 2, $pdf->GetY() + 1, 8, 8);
+    $pdf->SetY($pdf->GetY() + 9);
+    $pdf->SetFont('helvetica', '', 7);
+    $pdf->Cell(0, 3, 'Generado con FlowPOS', 0, 1, 'C');
 
     // Set headers
     header('Content-Type: application/pdf');

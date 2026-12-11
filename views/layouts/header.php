@@ -45,8 +45,15 @@ global $URL;
     <link rel="stylesheet" href="<?= $URL; ?>public/css/lib/adminlte/adminlte.min.css">
     <!-- Font Awesome Webfonts -->
     <link rel="stylesheet" href="<?= $URL; ?>public/css/core/webfonts.css">
-    <link rel="stylesheet" href="<?= $URL; ?>public/css/core/common.css?v=<?= urlencode($appVersion) ?>">
-    <link rel="icon" type="image/png" href="<?= $URL; ?>public/img/logo_ventas.svg">
+    <?php $sufijoVersion = '?v=' . urlencode($appVersion); ?>
+    <link rel="stylesheet" href="<?= $URL; ?>public/css/core/common.css<?= $sufijoVersion ?>">
+    <?php $rutaPublic = $URL . 'public/';
+    $rutaImg = $rutaPublic . 'img/'; ?>
+    <link rel="icon" type="image/svg+xml" href="<?= $rutaImg ?>favicon.svg">
+    <link rel="icon" sizes="any" href="<?= $rutaImg ?>favicon.ico">
+    <link rel="apple-touch-icon" href="<?= $rutaImg ?>apple-touch-icon.png">
+    <link rel="manifest" href="<?= $rutaImg ?>site.webmanifest">
+    <meta name="theme-color" content="#0056b3">
     <?php
     // $skip_datatables: opt-out para vistas sin tabla (ver mismo condicional en footer.php).
     $cargar_datatables = !(isset($skip_datatables) && $skip_datatables === true);
@@ -91,8 +98,8 @@ global $URL;
                 <li class="nav-item">
                     <a class="nav-link" data-widget="pushmenu" href="#" role="button" aria-label="Alternar menú lateral"><i class="fas fa-bars"></i></a>
                 </li>
-                <li class="nav-item d-none d-sm-inline-block">
-                    <a href="<?= $URL; ?>" class="nav-link">FlowPOS</a>
+                <li class="nav-item d-sm-none">
+                    <a href="<?= $URL; ?>" class="nav-link" aria-label="Ir al inicio"><img src="<?= $rutaImg ?>logo_flowpos.svg" alt="" height="26"></a>
                 </li>
             </ul>
 
@@ -129,227 +136,7 @@ global $URL;
         </nav>
         <!-- /.navbar -->
 
-        <!-- Main Sidebar Container -->
-        <aside class="main-sidebar sidebar-light-primary elevation-1">
-            <!-- Brand Logo -->
-            <a href="<?= $URL; ?>" class="brand-link">
-                <img src="<?= $URL; ?>public/img/logo_ventas.svg" loading="eager" alt="Logo" class="brand-image img-circle elevation-0" style="opacity: .8">
-                <span class="brand-text"><?= $appName ?></span>
-            </a>
-
-            <!-- Sidebar -->
-            <div class="sidebar">
-
-                <!-- Sidebar Menu -->
-                <nav class="mt-4" aria-label="Menú lateral">
-                    <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" data-accordion="false">
-
-                        <!-- Dashboard -->
-                        <li class="nav-item">
-                            <a href="<?= $URL; ?>" class="nav-link">
-                                <i class="nav-icon fas fa-tachometer-alt"></i>
-                                <p>Dashboard</p>
-                            </a>
-                        </li>
-
-                        <!-- Ventas -->
-                        <?php if (
-                            $authService->tienePermisoNombre($idusuariosesion, 'ventas') ||
-                            $authService->tienePermisoNombre($idusuariosesion, 'clientes')
-                        ) : ?>
-                            <li class="nav-item">
-                                <a href="#" class="nav-link">
-                                    <i class="nav-icon fas fa-cash-register"></i>
-                                    <p>
-                                        Ventas
-                                        <i class="right fas fa-angle-left"></i>
-                                    </p>
-                                </a>
-                                <ul class="nav nav-treeview">
-                                    <!-- Nueva Venta -->
-                                    <?php if ($authService->tienePermisoNombre($idusuariosesion, 'ventas')) : ?>
-                                        <li class="nav-item">
-                                            <a href="<?= $URL; ?>views/ventas/create.php" class="nav-link">
-                                                <i class="fas fa-plus nav-icon"></i>
-                                                <p>Nueva venta</p>
-                                            </a>
-                                        </li>
-                                    <?php endif; ?>
-                                    <!-- Ventas -->
-                                    <?php if ($authService->tienePermisoNombre($idusuariosesion, 'ventas')) : ?>
-                                        <li class="nav-item">
-                                            <a href="<?= $URL; ?>views/ventas" class="nav-link">
-                                                <i class="fas fa-list nav-icon"></i>
-                                                <p>Historial de ventas</p>
-                                            </a>
-                                        </li>
-                                    <?php endif; ?>
-                                    <!-- Clientes -->
-                                    <?php if ($authService->tienePermisoNombre($idusuariosesion, 'clientes')) : ?>
-                                        <li class="nav-item">
-                                            <a href="<?= $URL; ?>views/clientes" class="nav-link">
-                                                <i class="nav-icon fas fa-users"></i>
-                                                <p>Clientes</p>
-                                            </a>
-                                        </li>
-                                    <?php endif; ?>
-                                </ul>
-                            </li>
-                        <?php endif; ?>
-
-                        <!-- Inventario -->
-                        <?php if ($authService->tienePermisoNombre($idusuariosesion, 'productos') || $authService->tienePermisoNombre($idusuariosesion, 'categorias')) : ?>
-                            <li class="nav-item">
-                                <a href="#" class="nav-link">
-                                    <i class="nav-icon fas fa-boxes"></i>
-                                    <p>
-                                        Inventario
-                                        <i class="right fas fa-angle-left"></i>
-                                    </p>
-                                </a>
-                                <ul class="nav nav-treeview">
-                                    <!-- Productos -->
-                                    <?php if ($authService->tienePermisoNombre($idusuariosesion, 'productos')) : ?>
-                                        <li class="nav-item">
-                                            <a href="<?= $URL; ?>views/productos" class="nav-link">
-                                                <i class="fas fa-shoe-prints nav-icon"></i>
-                                                <p>Productos</p>
-                                            </a>
-                                        </li>
-                                    <?php endif; ?>
-                                    <!-- Categorías -->
-                                    <?php if ($authService->tienePermisoNombre($idusuariosesion, 'categorias')) : ?>
-                                        <li class="nav-item">
-                                            <a href="<?= $URL; ?>views/categorias" class="nav-link">
-                                                <i class="fas fa-tags nav-icon"></i>
-                                                <p>Categorías</p>
-                                            </a>
-                                        </li>
-                                    <?php endif; ?>
-                                </ul>
-                            </li>
-                        <?php endif; ?>
-
-                        <!-- Compras -->
-                        <?php if ($authService->tienePermisoNombre($idusuariosesion, 'compras')) : ?>
-                            <li class="nav-item">
-                                <a href="#" class="nav-link">
-                                    <i class="nav-icon fas fa-shopping-cart"></i>
-                                    <p>
-                                        Compras
-                                        <i class="right fas fa-angle-left"></i>
-                                    </p>
-                                </a>
-                                <ul class="nav nav-treeview">
-                                    <!-- Nueva Compra -->
-                                    <?php if ($authService->tienePermisoNombre($idusuariosesion, 'compras')) : ?>
-                                        <li class="nav-item">
-                                            <a href="<?= $URL; ?>views/compras/create.php" class="nav-link">
-                                                <i class="fas fa-plus nav-icon"></i>
-                                                <p>Nueva compra</p>
-                                            </a>
-                                        </li>
-                                    <?php endif; ?>
-                                    <!-- Historial de Compras -->
-                                    <?php if ($authService->tienePermisoNombre($idusuariosesion, 'compras')) : ?>
-                                        <li class="nav-item">
-                                            <a href="<?= $URL; ?>views/compras" class="nav-link">
-                                                <i class="fas fa-list nav-icon"></i>
-                                                <p>Historial de compras</p>
-                                            </a>
-                                        </li>
-                                    <?php endif; ?>
-                                </ul>
-                            </li>
-                        <?php endif; ?>
-
-                        <!-- Configuración -->
-                        <?php if ($authService->tienePermisoNombre($idusuariosesion, 'empresa') || $authService->tienePermisoNombre($idusuariosesion, 'sucursales')) : ?>
-                            <li class="nav-item">
-                                <a href="#" class="nav-link">
-                                    <i class="nav-icon fas fa-cogs"></i>
-                                    <p>
-                                        Configuración
-                                        <i class="right fas fa-angle-left"></i>
-                                    </p>
-                                </a>
-                                <ul class="nav nav-treeview">
-                                    <!-- Empresa -->
-                                    <?php if ($authService->tienePermisoNombre($idusuariosesion, 'empresa')) : ?>
-                                        <li class="nav-item">
-                                            <a href="<?= $URL; ?>views/empresa" class="nav-link">
-                                                <i class="fas fa-building nav-icon"></i>
-                                                <p>Empresa</p>
-                                            </a>
-                                        </li>
-                                    <?php endif; ?>
-                                    <!-- Sucursales -->
-                                    <?php if ($authService->tienePermisoNombre($idusuariosesion, 'sucursales')) : ?>
-                                        <li class="nav-item">
-                                            <a href="<?= $URL; ?>views/sucursales" class="nav-link">
-                                                <i class="fas fa-store-alt nav-icon"></i>
-                                                <p>Sucursales</p>
-                                            </a>
-                                        </li>
-                                    <?php endif; ?>
-                                </ul>
-                            </li>
-                        <?php endif; ?>
-
-                        <!-- Administración -->
-                        <?php if ($authService->tienePermisoNombre($idusuariosesion, 'usuarios') || $authService->tienePermisoNombre($idusuariosesion, 'permisos') || $authService->tienePermisoNombre($idusuariosesion, 'sesiones') || $authService->esAdministrador($idusuariosesion)) : ?>
-                            <li class="nav-item">
-                                <a href="#" class="nav-link">
-                                    <i class="nav-icon fas fa-user-shield"></i>
-                                    <p>
-                                        Administración
-                                        <i class="right fas fa-angle-left"></i>
-                                    </p>
-                                </a>
-                                <ul class="nav nav-treeview">
-                                    <?php if ($authService->tienePermisoNombre($idusuariosesion, 'usuarios')) : ?>
-                                        <li class="nav-item">
-                                            <a href="<?= $URL; ?>views/usuarios" class="nav-link">
-                                                <i class="fas fa-user-alt nav-icon"></i>
-                                                <p>Usuarios</p>
-                                            </a>
-                                        </li>
-                                    <?php endif; ?>
-                                    <?php // Solo administradores: la matriz rol×permiso permite auto-escalada
-                                    // si un supervisor con el permiso 'permisos' pudiera tocarla. ?>
-                                    <?php if ($authService->esAdministrador($idusuariosesion)) : ?>
-                                        <li class="nav-item">
-                                            <a href="<?= $URL; ?>views/roles" class="nav-link">
-                                                <i class="fas fa-user-tag nav-icon"></i>
-                                                <p>Roles</p>
-                                            </a>
-                                        </li>
-                                    <?php endif; ?>
-                                    <?php if ($authService->tienePermisoNombre($idusuariosesion, 'permisos')) : ?>
-                                        <li class="nav-item">
-                                            <a href="<?= $URL; ?>views/permisos" class="nav-link">
-                                                <i class="fas fa-key nav-icon"></i>
-                                                <p>Permisos</p>
-                                            </a>
-                                        </li>
-                                    <?php endif; ?>
-                                    <?php if ($authService->tienePermisoNombre($idusuariosesion, 'sesiones')) : ?>
-                                        <li class="nav-item">
-                                            <a href="<?= $URL; ?>views/sesiones" class="nav-link">
-                                                <i class="fas fa-user-clock nav-icon"></i>
-                                                <p>Sesiones</p>
-                                            </a>
-                                        </li>
-                                    <?php endif; ?>
-                                </ul>
-                            </li>
-                        <?php endif; ?>
-                    </ul>
-                </nav>
-                <!-- /.sidebar-menu -->
-            </div>
-            <!-- /.sidebar -->
-        </aside>
+        <?php include __DIR__ . '/sidebar.php'; ?>
 
         <!-- Content Wrapper. Contains page content -->
         <main class="content-wrapper">

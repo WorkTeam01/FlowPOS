@@ -28,6 +28,14 @@
     max-height: 70px;
 }
 
+.login-logo {
+    display: block;
+    margin: 0 auto;
+    width: 100%;
+    max-width: 220px;
+    height: auto;
+}
+
 /* Tarjeta de login */
 .login-card-body {
     border-radius: 0 0 0.25rem 0.25rem;

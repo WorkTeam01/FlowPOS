@@ -30,7 +30,12 @@ require_once __DIR__ . '/../../config/config.php';
     <link rel="stylesheet" href="<?= $URL; ?>public/css/lib/adminlte/adminlte.min.css">
     <!-- Font Awesome Webfonts -->
     <link rel="stylesheet" href="<?= $URL; ?>public/css/core/webfonts.css">
-    <link rel="icon" type="image/png" href="<?= $URL; ?>public/img/logo_ventas.svg">
+    <?php $rutaImg = $URL . 'public/img/'; ?>
+    <link rel="icon" type="image/svg+xml" href="<?= $rutaImg ?>favicon.svg">
+    <link rel="icon" sizes="any" href="<?= $rutaImg ?>favicon.ico">
+    <link rel="apple-touch-icon" href="<?= $rutaImg ?>apple-touch-icon.png">
+    <link rel="manifest" href="<?= $rutaImg ?>site.webmanifest">
+    <meta name="theme-color" content="#0056b3">
     <!-- iCheck -->
     <link rel="stylesheet" href="<?= $URL; ?>public/css/plugins/icheck-bootstrap/icheck-bootstrap.min.css">
     <!-- Custom login styles -->
@@ -44,7 +49,8 @@ require_once __DIR__ . '/../../config/config.php';
     <main class="login-box">
         <div class="card card-outline card-primary">
             <div class="card-header text-center">
-                <h1 class="h3"><?= $appName ?></h1>
+                <img src="<?= $rutaImg ?>logo_flowpos_horizontal.svg" alt="" class="login-logo">
+                <h1 class="sr-only"><?= $appName ?></h1>
                 <small class="text-muted d-block mt-1">v<?= htmlspecialchars($appVersion) ?></small>
             </div>
             <div class="card-body login-card-body">
