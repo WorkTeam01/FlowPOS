@@ -30,9 +30,9 @@ if ($authService->tienePermisoNombre($idusuariosesion, 'productos')) {
     $categoriaModel = new Categoria();
 
     $respuesta['inventario'] = [
-        'totalProductos' => count($productoModel->getAll()),
-        'totalCategorias' => count($categoriaModel->getAll()),
-        'stockBajo' => count($productoModel->getStockBajo()),
+        'totalProductos' => $productoModel->contarTodos(),
+        'totalCategorias' => $categoriaModel->contarTodas(),
+        'stockBajo' => $productoModel->contarStockBajo(),
     ];
 }
 
@@ -40,7 +40,7 @@ if ($authService->tienePermisoNombre($idusuariosesion, 'ventas')) {
     require_once __DIR__ . '/../../models/Venta.php';
 
     $ventaModel = new Venta();
-    $ventasRecientes = array_slice($ventaModel->getAll(), 0, 4);
+    $ventasRecientes = $ventaModel->getRecientes(4);
 
     $respuesta['actividadReciente'] = array_map(function ($venta) {
         return [
@@ -55,7 +55,7 @@ if ($authService->tienePermisoNombre($idusuariosesion, 'clientes')) {
     require_once __DIR__ . '/../../models/Cliente.php';
 
     $clienteModel = new Cliente();
-    $clientesRecientes = array_slice($clienteModel->getAll(), 0, 4);
+    $clientesRecientes = $clienteModel->getRecientes(4);
 
     $respuesta['clientesRecientes'] = array_map(function ($cliente) {
         return [

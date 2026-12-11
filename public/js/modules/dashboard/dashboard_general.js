@@ -1,6 +1,9 @@
 document.addEventListener('DOMContentLoaded', function() {
     function formatoFecha(fechaIso) {
-        return new Date(fechaIso.replace(' ', 'T')).toLocaleDateString('es-BO', {
+        if (!fechaIso) return '-';
+        const fecha = new Date(String(fechaIso).replace(' ', 'T'));
+        if (isNaN(fecha.getTime())) return '-';
+        return fecha.toLocaleDateString('es-BO', {
             day: '2-digit',
             month: 'short'
         });
@@ -8,7 +11,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function formatoMoneda(valor) {
         const currency = (window.APP && window.APP.currency) ? window.APP.currency : 'Bs';
-        return currency + ' ' + parseFloat(valor).toFixed(2);
+        const numero = parseFloat(valor);
+        return currency + ' ' + (isNaN(numero) ? '0.00' : numero.toFixed(2));
     }
 
     // Función para cargar los datos reales del dashboard vía AJAX

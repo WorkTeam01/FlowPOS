@@ -220,30 +220,6 @@ class DashboardVendedorController extends DashboardBase
             ];
         }
 
-        // Convertir datos a formato adecuado para el frontend
-        // Si hay datos de fechas en ultimasVentas, asegurarse de formatearlas correctamente
-        if (isset($datos['ultimasVentas']) && is_array($datos['ultimasVentas'])) {
-            foreach ($datos['ultimasVentas'] as $venta) {
-                // La fecha ya debe estar formateada en el controlador
-                if (isset($venta['fechacreacion']) && strpos($venta['fechacreacion'], '/') === false) {
-                    // Si la fecha no está ya formateada con /, la formateamos
-                    $fecha = new DateTime($venta['fechacreacion']);
-                    $venta['fechacreacion'] = $fecha->format('d/m/Y H:i');
-                }
-            }
-        }
-
-        // Asegurarse de que los datos de rendimiento (gráfico) tengan fechas correctas
-        if (isset($datos['datosRendimiento']) && is_array($datos['datosRendimiento'])) {
-            foreach ($datos['datosRendimiento'] as &$item) {
-                if (isset($item['fecha'])) {
-                    // No es necesario formatear aquí, lo haremos en el frontend
-                    // para mantener el formato original que es necesario para ordenar
-                    // correctamente los datos
-                }
-            }
-        }
-
         $datos = $resultado['data'];
 
         // Simplificar y transformar datos para la visualización

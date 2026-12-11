@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Modelo Cliente
  * 
@@ -65,6 +66,26 @@ class Cliente
     }
 
     /**
+     * Los últimos clientes registrados, sin traer toda la tabla
+     *
+     * @param int $limite
+     * @return array
+     */
+    public function getRecientes($limite)
+    {
+        try {
+            $stmt = $this->conexion->prepare("SELECT idcliente, nombres, apellidopaterno, fechacreacion
+                      FROM {$this->tabla} ORDER BY idcliente DESC LIMIT :limite");
+            $stmt->bindValue(':limite', (int) $limite, PDO::PARAM_INT);
+            $stmt->execute();
+            return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        } catch (PDOException $e) {
+            $this->lastError = $e->getMessage();
+            return [];
+        }
+    }
+
+    /**
      * Obtiene todos los clientes
      * @return array Lista de clientes
      */
@@ -117,7 +138,7 @@ class Cliente
             )";
 
             $stmt = $this->conexion->prepare($query);
-            
+
             // Campos obligatorios
             $stmt->bindParam(':nombres', $datos['nombres'], PDO::PARAM_STR);
             $stmt->bindParam(':apellidopaterno', $datos['apellidopaterno'], PDO::PARAM_STR);
@@ -162,7 +183,7 @@ class Cliente
                 WHERE idcliente = :id";
 
             $stmt = $this->conexion->prepare($query);
-            
+
             // Campos obligatorios
             $stmt->bindParam(':nombres', $datos['nombres'], PDO::PARAM_STR);
             $stmt->bindParam(':apellidopaterno', $datos['apellidopaterno'], PDO::PARAM_STR);

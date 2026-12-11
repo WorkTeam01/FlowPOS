@@ -346,6 +346,21 @@ class Categoria
     /**
      * Obtiene el número de productos asociados a una categoría
      * 
+     * @return int Número de productos activos
+     */
+    public function contarTodas()
+    {
+        try {
+            return (int) $this->conexion->query("SELECT COUNT(*) FROM {$this->tabla}")->fetchColumn();
+        } catch (PDOException $e) {
+            $this->lastError = $e->getMessage();
+            return 0;
+        }
+    }
+
+    /**
+     * Obtiene el número de productos activos asociados a una categoría específica
+     * 
      * @param int $idCategoria ID de la categoría
      * @return int Número de productos activos
      */

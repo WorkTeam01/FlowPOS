@@ -353,6 +353,42 @@ class Producto
     }
 
     /**
+     * Cuenta los productos que lista getAll() sin traer las filas
+     *
+     * @return int
+     */
+    public function contarTodos()
+    {
+        return $this->contarFilas("SELECT COUNT(*) FROM {$this->tabla} p JOIN categoria c ON p.idcategoria = c.idcategoria");
+    }
+
+    /**
+     * Cuenta los productos activos bajo su stock mínimo sin traer las filas
+     *
+     * @return int
+     */
+    public function contarStockBajo()
+    {
+        return $this->contarFilas("SELECT COUNT(*) FROM {$this->tabla} p JOIN categoria c ON p.idcategoria = c.idcategoria WHERE p.stock < p.stockminimo AND p.estado = 1");
+    }
+
+    /**
+     * Cuenta el número de filas en una consulta dada
+     *
+     * @param string $query Consulta SQL
+     * @return int Número de filas
+     */
+    private function contarFilas($query)
+    {
+        try {
+            return (int) $this->conexion->query($query)->fetchColumn();
+        } catch (PDOException $e) {
+            $this->lastError = $e->getMessage();
+            return 0;
+        }
+    }
+
+    /**
      * Valida los datos del producto antes de crear o actualizar
      * 
      * @param array $datos Datos del producto
