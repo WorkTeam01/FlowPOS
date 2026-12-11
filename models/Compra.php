@@ -256,6 +256,13 @@ class Compra
 
             // Insertar los detalles de la compra
             foreach ($datos['detalles'] as $detalle) {
+                $activo = $this->conexion->prepare("SELECT estado FROM producto WHERE idproducto = :id");
+                $activo->bindValue(':id', (int) $detalle['idproducto'], PDO::PARAM_INT);
+                $activo->execute();
+                if ((int) $activo->fetchColumn() !== 1) {
+                    throw new PDOException("Hay productos inactivos o inexistentes en la compra");
+                }
+
                 $queryDetalle = "INSERT INTO {$this->tablaDetalle} 
                                 (idcompra, idproducto, cantidad, preciocompra) 
                                 VALUES 
@@ -295,7 +302,9 @@ class Compra
     public function actualizarEstado($id, $estado)
     {
         try {
-            $query = "UPDATE {$this->tabla} SET estado = :estado WHERE idcompra = :id";
+            // Una compra cancelada ya devolvió el stock: reactivarla lo dejaría descuadrado.
+            $soloActivas = (int) $estado === 1 ? ' AND estado = 1' : '';
+            $query = "UPDATE {$this->tabla} SET estado = :estado WHERE idcompra = :id{$soloActivas}";
             $stmt = $this->conexion->prepare($query);
             $stmt->bindParam(':estado', $estado, PDO::PARAM_INT);
             $stmt->bindParam(':id', $id, PDO::PARAM_INT);
@@ -357,40 +366,30 @@ class Compra
     private function actualizarStockProducto($idProducto, $cantidad)
     {
         try {
-            $query = "UPDATE producto SET stock = stock + :cantidad WHERE idproducto = :id";
-            $stmt = $this->conexion->prepare($query);
-            $stmt->bindParam(':cantidad', $cantidad, PDO::PARAM_INT);
-            $stmt->bindParam(':id', $idProducto, PDO::PARAM_INT);
-            return $stmt->execute();
+            if ($cantidad < 0) {
+                // Si parte de la mercadería ya se vendió no alcanza para revertirla.
+                $salida = -$cantidad;
+                $stmt = $this->conexion->prepare("UPDATE producto SET stock = stock - :cantidad WHERE idproducto = :id AND stock >= :minimo");
+                $stmt->bindParam(':cantidad', $salida, PDO::PARAM_INT);
+                $stmt->bindParam(':minimo', $salida, PDO::PARAM_INT);
+                $stmt->bindParam(':id', $idProducto, PDO::PARAM_INT);
+                $stmt->execute();
+                $actualizado = $stmt->rowCount() === 1;
+            } else {
+                $stmt = $this->conexion->prepare("UPDATE producto SET stock = stock + :cantidad WHERE idproducto = :id");
+                $stmt->bindParam(':cantidad', $cantidad, PDO::PARAM_INT);
+                $stmt->bindParam(':id', $idProducto, PDO::PARAM_INT);
+                $actualizado = $stmt->execute();
+            }
         } catch (PDOException $e) {
             throw new PDOException("Error al actualizar el stock del producto: " . $e->getMessage());
         }
-    }
 
-    /**
-     * Obtiene las compras por rango de fechas
-     * 
-     * @param string $fechaInicio Fecha de inicio (formato YYYY-MM-DD)
-     * @param string $fechaFin Fecha de fin (formato YYYY-MM-DD)
-     * @return array Lista de compras en el rango de fechas
-     */
-    public function getPorRangoFechas($fechaInicio, $fechaFin)
-    {
-        try {
-            $query = "SELECT c.*, u.nombre as usuario_nombre 
-                      FROM {$this->tabla} c
-                      JOIN usuarios u ON c.idusuario = u.idusuario
-                      WHERE c.fechacompra BETWEEN :fechaInicio AND :fechaFin
-                      ORDER BY c.fechacompra DESC";
-            $stmt = $this->conexion->prepare($query);
-            $stmt->bindParam(':fechaInicio', $fechaInicio, PDO::PARAM_STR);
-            $stmt->bindParam(':fechaFin', $fechaFin, PDO::PARAM_STR);
-            $stmt->execute();
-            return $stmt->fetchAll(PDO::FETCH_ASSOC);
-        } catch (PDOException $e) {
-            $this->lastError = $e->getMessage();
-            return [];
+        if (!$actualizado) {
+            throw new PDOException("No se puede cancelar la compra: parte de la mercadería ya fue vendida");
         }
+
+        return true;
     }
 
     /**

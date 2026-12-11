@@ -206,8 +206,7 @@ class CompraController
      * Marca una compra como activa (estado = 1). Sin caso de uso real hoy:
      * toda compra ya nace en estado 1 y ningún flujo del sistema pasa
      * accion=completar a cambiar_estado_compra.php; es efectivamente un
-     * no-op reservado para cuando exista un tercer estado (ver Fase Opcional A
-     * de docs/plan-refactor-compras.md).
+     * no-op reservado para cuando exista un tercer estado.
      *
      * @param int $id ID de la compra
      * @return array Resultado de la operación

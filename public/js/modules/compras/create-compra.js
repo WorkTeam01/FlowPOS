@@ -189,6 +189,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // Validar formulario antes de enviar
     document.getElementById('form-compra').addEventListener('submit', function (e) {
         e.preventDefault();
+        if (this.dataset.enviando) return;
 
         document.querySelectorAll('.is-invalid').forEach(el => {
             el.classList.remove('is-invalid');
@@ -257,6 +258,8 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
                 });
 
+                this.dataset.enviando = '1';
+                this.querySelectorAll('[type="submit"]').forEach(btn => { btn.disabled = true; });
                 this.submit();
             }
         });
