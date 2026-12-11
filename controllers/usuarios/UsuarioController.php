@@ -186,6 +186,10 @@ class UsuarioController
         if ($this->modelo->crear($datos)) {
             return ['success' => true, 'message' => 'Usuario creado correctamente', 'icon' => 'success', 'redirect' => 'index.php'];
         } else {
+            // La imagen ya está en disco: si el INSERT falló quedaría huérfana
+            if ($datos['imagen']) {
+                $this->imagenService->eliminarImagen($datos['imagen']);
+            }
             return ['success' => false, 'message' => mensajeErrorSeguro('Error al crear el usuario', $this->modelo->getLastError()), 'icon' => 'error', 'redirect' => 'create.php'];
         }
     }
@@ -268,6 +272,13 @@ class UsuarioController
             return ['success' => false, 'message' => 'No se puede quitar el rol al último administrador activo', 'icon' => 'error', 'redirect' => "update.php?id=$id"];
         }
 
+        // El formulario también envía `estado`: desactivar por esta vía debe respetar
+        // la misma regla que el botón de estado
+        $desactiva = (int) $usuario_actual['estado'] === 1 && (int) ($_POST['estado'] ?? 1) === 0;
+        if ($desactiva && $this->esRolAdmin($rolActual) && $this->modelo->contarOtrosAdministradoresActivos($id) === 0) {
+            return ['success' => false, 'message' => 'No se puede desactivar al último administrador activo', 'icon' => 'error', 'redirect' => "update.php?id=$id"];
+        }
+
         // Guardar imagen actual para posible eliminación posterior
         $imagen_antigua = $usuario_actual['imagen'];
 
@@ -288,6 +299,9 @@ class UsuarioController
 
         // Establecer la imagen anterior por defecto
         $datos['imagen'] = $imagen_antigua;
+
+        // El formulario no tiene campo de sucursal: sin esto el UPDATE la dejaba en NULL
+        $datos['idsucursal'] = $usuario_actual['idsucursal'];
 
         // Validar datos en el modelo (excluyendo el usuario actual)
         $errores = $this->modelo->validarDatos($datos, $id);
@@ -333,6 +347,11 @@ class UsuarioController
             (new SesionTokenService())->cerrarPorUsuario((int) $id, SesionTokenService::MOTIVO_SECURITY);
         }
 
+        // Desactivar una cuenta corta sus sesiones, igual que el botón de estado
+        if ($actualizado && $desactiva) {
+            (new SesionTokenService())->cerrarPorUsuario((int) $id, SesionTokenService::MOTIVO_ADMIN_USUARIO);
+        }
+
         // El cambio de imagen recién se concreta acá, no antes: mientras el
         // UPDATE no confirme, el registro sigue apuntando a la imagen vieja y
         // borrarla dejaría al usuario con la foto rota. Si el UPDATE falló, lo
@@ -350,7 +369,7 @@ class UsuarioController
         // Procesar cambio de contraseña (ya validada antes del UPDATE)
         $clave_actualizada = true; // Por defecto, asumimos que no hay cambio de clave
 
-        if (!empty($clave) || !empty($confirmar_clave)) {
+        if (!empty($clave)) {
             // Actualizar la contraseña
             $clave_actualizada = $this->modelo->actualizarClave($id, $clave);
 
