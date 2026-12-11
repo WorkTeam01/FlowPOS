@@ -155,6 +155,21 @@ class AuthorizationService
     }
 
     /**
+     * Restricción puntual de anular ventas: el vendedor no puede; supervisor y
+     * administrador sí. Es un rol-check y no un permiso del catálogo porque es
+     * una sola acción dentro del módulo `ventas`. Los endpoints la aplican como
+     * barrera real y las vistas la usan solo para ocultar el botón.
+     *
+     * @param string $rolNombre Nombre del rol de la sesión (cualquier capitalización)
+     * @param bool $esAdmin Si el usuario es administrador (rol.es_admin)
+     * @return bool
+     */
+    public static function rolPuedeAnularVentas($rolNombre, $esAdmin)
+    {
+        return $esAdmin || strtolower((string) $rolNombre) !== 'vendedor';
+    }
+
+    /**
      * Verifica si un usuario es administrador (rol.es_admin), con memo-cache
      * por request. Desacopla el bypass total de permisos del nombre del rol.
      *
