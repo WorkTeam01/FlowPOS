@@ -47,7 +47,7 @@ foreach (['models', 'controllers', 'services'] as $d) {
 // 2. Salidas sin e() en las vistas
 // Claves cuyo valor nunca es texto libre: ids, contadores, importes, fechas, nombres de archivo generados
 // por ImagenService (uniqid), clases/íconos calculados por el código y banderas de estado.
-$clavesSeguras = '(id[a-z_]*|estado|stock[a-z]*|cantidad|total[a-z_]*|precio[a-z]*|monto|descuento|fecha[a-z_]*|horasalida|horaingreso|porcentaje|imagen|color|icono|clase|texto|operacion|tipo_movimiento|es_sistema|es_admin)';
+$clavesSeguras = '(id[a-z_]*|estado|stock[a-z]*|cantidad|total[a-z_]*|precio[a-z]*|monto|descuento|fecha[a-z_]*|horasalida|horaingreso|porcentaje|color|icono|clase|texto|operacion|tipo_movimiento|es_sistema|es_admin)';
 $funcionesNumericas = 'str_pad|round|count|array_sum|array_column|strtotime|date|number_format|intval|floatval|max|min|abs|ucfirst|strtolower|isset|empty|is_null';
 
 // Quita llamadas completas (con paréntesis balanceados) de las funciones indicadas

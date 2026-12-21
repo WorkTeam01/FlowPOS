@@ -106,7 +106,7 @@ $estadoUsuario = $usuario['estado'] ?? 1;
                     </div>
                     <div class="card-body" style="display: block;">
                         <div class="user-block">
-                            <img class="img-circle img-bordered-sm" loading="lazy" decoding="async" src="<?= $URL; ?>public/uploads/usuarios/<?= $imagen ?: 'user_default.jpg'; ?>" alt="Foto de <?= $nombreCompleto; ?>">
+                            <img class="img-circle img-bordered-sm" loading="lazy" decoding="async" src="<?= $URL; ?>public/uploads/usuarios/<?= e($imagen ?: 'user_default.jpg'); ?>" alt="Foto de <?= $nombreCompleto; ?>">
                             <span class="username">
                                 <?= $correo !== '' ? e($correo) : 'Sin correo registrado'; ?>
                             </span>

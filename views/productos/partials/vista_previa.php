@@ -12,7 +12,7 @@
     </div>
     <div class="card-body">
         <div class="text-center mb-3">
-            <img id="preview-vista-imagen" src="<?= $vistaPreviaImagen; ?>" alt="Vista previa del producto" class="img-fluid rounded" style="max-height: 150px;">
+            <img id="preview-vista-imagen" src="<?= e($vistaPreviaImagen); ?>" alt="Vista previa del producto" class="img-fluid rounded" style="max-height: 150px;">
         </div>
         <h5 class="text-center mb-3" id="preview-vista-nombre"><?= $vistaPreviaNombre; ?></h5>
         <ul class="list-group list-group-flush">

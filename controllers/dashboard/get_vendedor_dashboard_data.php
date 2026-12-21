@@ -8,12 +8,11 @@
  * @version 1.0
  */
 
-// Activar reporte de errores para depuración
-ini_set('display_errors', 0); // Desactivar muestra de errores en producción
-error_reporting(E_ALL);
-
 // Incluir archivo de sesión para verificar autenticación
 require_once __DIR__ . '/../../views/layouts/session.php';
+
+// Respuesta JSON: con DEBUG=true un notice impreso la dejaría inválida; se registra en el log
+ini_set('display_errors', '0');
 
 // Verificar si el usuario está autenticado
 requireLogin();

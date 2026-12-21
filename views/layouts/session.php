@@ -8,14 +8,51 @@
  * @version 1.0
  */
 
+// El .env se carga antes de session_start() para que la cookie de sesión pueda
+// depender de la configuración
+require_once __DIR__ . '/../../config/env.php';
+
+$app_url = env('APP_URL');
+if (empty($app_url)) {
+    die("Error: APP_URL no está configurada en el archivo .env. Por favor, añada APP_URL=su_dominio_aqui/ en el archivo .env");
+}
+if (substr($app_url, -1) !== '/') {
+    $app_url .= '/';
+}
+
+$GLOBALS['URL'] = $app_url;
+$URL = $GLOBALS['URL'];
+
+$appName     = env('APP_NAME')     ?: 'FlowPOS';
+$appVersion  = env('APP_VERSION')  ?: '1.0.0';
+$appCurrency = env('APP_CURRENCY') ?: '$';
+$GLOBALS['appName']     = $appName;
+$GLOBALS['appVersion']  = $appVersion;
+$GLOBALS['appCurrency'] = $appCurrency;
+
+/**
+ * Indica si la cookie de sesión debe llevar el atributo Secure.
+ *
+ * Detrás de un proxy que termina TLS, PHP no ve $_SERVER['HTTPS']; por eso
+ * también cuenta que APP_URL declare https. En http local queda sin Secure
+ * para no romper el entorno de desarrollo.
+ *
+ * @param string $appUrl APP_URL ya normalizada
+ * @param string|null $https Valor de $_SERVER['HTTPS']
+ * @return bool
+ */
+function cookieSesionSegura($appUrl, $https)
+{
+    return stripos($appUrl, 'https://') === 0 || (!empty($https) && $https !== 'off');
+}
+
 // Iniciar sesión si no está iniciada
 if (session_status() == PHP_SESSION_NONE) {
-    // Cookie inaccesible desde JS (un XSS no la roba) y no enviada en peticiones
-    // cross-site; 'secure' solo bajo HTTPS para no romper el entorno local
+    // Cookie inaccesible desde JS (un XSS no la roba) y no enviada en peticiones cross-site
     session_set_cookie_params([
         'httponly' => true,
         'samesite' => 'Lax',
-        'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+        'secure' => cookieSesionSegura($app_url, $_SERVER['HTTPS'] ?? null),
     ]);
     session_start();
 }
@@ -55,58 +92,6 @@ function mensajeErrorSeguro($prefijo, $detalle)
 function e($valor)
 {
     return htmlspecialchars((string) ($valor ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-}
-
-// Cargar configuración desde .env
-try {
-    // Cargar variables de entorno desde .env
-    $env_file = __DIR__ . '/../../.env';
-
-    if (!file_exists($env_file)) {
-        die("Error: Archivo .env no encontrado. Por favor, configure el archivo .env con APP_URL y otras variables necesarias.");
-    }
-
-    $env_lines = file($env_file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
-    foreach ($env_lines as $line) {
-        // Ignorar comentarios y líneas vacías
-        if (strpos(trim($line), '#') === 0 || empty(trim($line))) {
-            continue;
-        }
-
-        if (strpos($line, '=') !== false) {
-            list($name, $value) = explode('=', $line, 2);
-            $name = trim($name);
-            $value = trim($value, " \t\n\r\0\x0B\"'");
-            $_ENV[$name] = $value;
-            putenv("$name=$value");
-        }
-    }
-
-    // Obtener URL de la aplicación desde .env
-    $app_url = $_ENV['APP_URL'] ?? getenv('APP_URL');
-
-    if (empty($app_url)) {
-        die("Error: APP_URL no está configurada en el archivo .env. Por favor, añada APP_URL=su_dominio_aqui/ en el archivo .env");
-    }
-
-    // Asegurar que termine con barra
-    if (substr($app_url, -1) !== '/') {
-        $app_url .= '/';
-    }
-
-    // Definir URL base global
-    $GLOBALS['URL'] = $app_url;
-    $URL = $GLOBALS['URL'];
-
-    // Identidad de la aplicación (configurable en .env)
-    $appName     = $_ENV['APP_NAME']     ?? getenv('APP_NAME')     ?: 'FlowPOS';
-    $appVersion  = $_ENV['APP_VERSION']  ?? getenv('APP_VERSION')  ?: '1.0.0';
-    $appCurrency = $_ENV['APP_CURRENCY'] ?? getenv('APP_CURRENCY') ?: '$';
-    $GLOBALS['appName']     = $appName;
-    $GLOBALS['appVersion']  = $appVersion;
-    $GLOBALS['appCurrency'] = $appCurrency;
-} catch (Exception $e) {
-    die("Error al cargar la configuración: " . $e->getMessage() . ". Verifique que el archivo .env esté configurado correctamente.");
 }
 
 /**

@@ -92,7 +92,7 @@ $productos = $controller->index();
                                         <td><?= e($producto['categoria_nombre']); ?></td>
                                         <td class="text-center">
                                             <?php if (!empty($producto['imagen'])): ?>
-                                                <img src="<?= $URL; ?>public/uploads/productos/<?= $producto['imagen']; ?>" loading="lazy" alt="Imagen" class="img-thumbnail" width="50">
+                                                <img src="<?= $URL; ?>public/uploads/productos/<?= e($producto['imagen']); ?>" loading="lazy" alt="Imagen" class="img-thumbnail" width="50">
                                             <?php else : ?>
                                                 <img src="<?= $URL; ?>public/uploads/productos/producto_default.png" loading="lazy" alt="Imagen" class="img-thumbnail" width="50">
                                             <?php endif; ?>

@@ -117,7 +117,7 @@ global $URL;
                     <ul class="dropdown-menu dropdown-menu-lg dropdown-menu-right">
                         <!-- User image -->
                         <li class="user-header">
-                            <img src="<?= $URL; ?>public/uploads/usuarios/<?= $currentUser['imagen']; ?>" loading="eager" class="img-circle elevation-2" alt="User Image">
+                            <img src="<?= $URL; ?>public/uploads/usuarios/<?= e($currentUser['imagen']); ?>" loading="eager" class="img-circle elevation-2" alt="User Image">
                             <p>
                                 <?= e($currentUser['nombre']); ?>
                                 <small><?= e($currentUser['cargo']); ?></small>

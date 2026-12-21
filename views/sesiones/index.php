@@ -163,7 +163,7 @@ $puedeCerrar = $authService->esAdministrador($idusuario);
                                         <td class="text-center"><?= $contador++; ?></td>
                                         <td>
                                             <div class="user-block">
-                                                <img class="img-circle img-bordered-sm" loading="lazy" decoding="async" src="<?= $URL; ?>public/uploads/usuarios/<?= $sesion['imagen'] ?: 'user_default.jpg'; ?>" alt="Foto de <?= $nombreCompleto; ?>">
+                                                <img class="img-circle img-bordered-sm" loading="lazy" decoding="async" src="<?= $URL; ?>public/uploads/usuarios/<?= e($sesion['imagen'] ?: 'user_default.jpg'); ?>" alt="Foto de <?= $nombreCompleto; ?>">
                                                 <span class="username">
                                                     <a href="<?= $URL; ?>views/sesiones/usuario.php?id=<?= (int) $sesion['idusuario']; ?>"><?= $nombreCompleto; ?></a>
                                                 </span>

@@ -281,7 +281,7 @@ include_once '../layouts/header.php';
                                         <div class="col-6">
                                             <label class="d-block">Imagen Actual</label>
                                             <?php if (!empty($producto['imagen'])): ?>
-                                                <img src="<?= $URL; ?>public/uploads/productos/<?= $producto['imagen']; ?>"
+                                                <img src="<?= $URL; ?>public/uploads/productos/<?= e($producto['imagen']); ?>"
                                                     alt="Imagen actual" class="img-thumbnail" style="max-width: 150px; max-height: 150px;">
                                             <?php else: ?>
                                                 <img src="<?= $URL; ?>public/uploads/productos/producto_default.png"

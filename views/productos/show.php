@@ -73,7 +73,7 @@ if (!$producto) {
                         <div class="text-center position-relative mb-4">
                             <?php if (isset($producto['imagen']) && !empty($producto['imagen'])): ?>
                                 <img class="img-fluid rounded"
-                                    src="<?= $URL; ?>public/uploads/productos/<?= $producto['imagen']; ?>"
+                                    src="<?= $URL; ?>public/uploads/productos/<?= e($producto['imagen']); ?>"
                                     alt="Imagen del producto" style="max-height: 250px;">
                             <?php else: ?>
                                 <img class="img-fluid rounded"
