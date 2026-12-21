@@ -1,4 +1,8 @@
--- Datos de demostración para el boilerplate SistemaVentas
+-- ADVERTENCIA: este archivo crea cuentas (admin, supervisor, vendedor) con una
+-- clave conocida y pública (admin123). Es solo para desarrollo local: NO lo
+-- importes en un entorno expuesto ni de producción.
+--
+-- Datos de demostración de FlowPOS
 -- Ejecutar después de database/schema.sql:
 --   mysql -u root flowpos < database/seed.sql
 --

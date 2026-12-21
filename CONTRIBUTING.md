@@ -24,7 +24,7 @@ El proyecto sigue versionado semántico (`MAJOR.MINOR.PATCH`). El registro de ca
 
 ## Entorno local
 
-Este proyecto usa PHP + MariaDB sin build step ni gestor de paquetes.
+Este proyecto usa PHP + MariaDB sin build step; Composer solo instala herramientas de desarrollo (`composer install`).
 
 Pasos recomendados:
 
@@ -32,18 +32,20 @@ Pasos recomendados:
 cp .env.example .env   # ajusta DB_USER / DB_PASS según tu instalación
 mysql -u root -e "CREATE DATABASE flowpos CHARACTER SET utf8mb4;"
 mysql -u root flowpos < database/schema.sql
-mysql -u root flowpos < database/seed.sql
+mysql -u root flowpos < database/seed.sql   # solo desarrollo local (ver advertencia abajo)
 chmod 777 public/uploads/ public/uploads/productos/ public/uploads/usuarios/ public/uploads/empresas/
 sudo /opt/lampp/lampp start
 ```
 
+**Advertencia:** `seed.sql` crea las cuentas `admin@demo.com`, `supervisor@demo.com` y `vendedor@demo.com` con la clave pública `admin123`. Úsalo solo en desarrollo local; en cualquier instalación real no lo importes, o cambia las claves de esas cuentas o elimínalas.
+
 El `.htaccess` de la raíz bloquea `.env`, `.env.example`, los `*.md`/`*.sql`, `.git/` y `database/`; no lo elimines, no uses asteriscos en su regex (un formateador Markdown los convierte en `_` y el bloqueo deja de funcionar) y, tras tocarlo o desplegar, comprueba que `curl -I http://tu-host/.env`, `.env.example` y `README.md` responden 403.
 
-`database/schema.sql` ya incluye el esquema RBAC; sobre una base preexistente aplica en cambio las migraciones de `database/migrations/` en orden.
+`database/schema.sql` ya incluye el esquema RBAC; sobre una base preexistente aplica en cambio las migraciones de `database/migrations/` en orden alfabético (son idempotentes; `migrations/legacy/` no se aplica sobre un schema actual).
 
 Luego abre `http://localhost/FlowPOS/`.
 
-Pruebas y análisis estático (ver la sección "Pruebas y análisis estático" del `README.md`): los tests de `tests/` corren con `php tests/<Archivo>Test.php` contra `flowpos_test`, y PHPStan con `php tools/phpstan.phar analyse`. Si un cambio reduce los hallazgos del baseline, regenéralo (`--generate-baseline phpstan-baseline.neon`); no lo amplíes para tapar código nuevo.
+Pruebas y análisis estático (ver la sección "Pruebas y análisis estático" del `README.md`): `php tests/run.php` recrea `flowpos_test` y corre los tests, el guard de escape, el lint y PHPStan (`vendor/bin/phpstan analyse`); el CI ejecuta lo mismo. Si un cambio reduce los hallazgos del baseline, regenéralo (`--generate-baseline phpstan-baseline.neon`); no lo amplíes para tapar código nuevo.
 
 ## Alcance de contribuciones
 

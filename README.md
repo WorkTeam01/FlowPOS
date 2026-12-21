@@ -8,67 +8,71 @@
 
 # FlowPOS
 
-Aplicación web open source para gestión de ventas e inventario, construida con PHP, MariaDB y AdminLTE.
+Punto de venta e inventario web, open source, construido con PHP, MariaDB y AdminLTE.
 
-Base reusable para proyectos de punto de venta y referencia de arquitectura MVC clásica sin framework.
+Base reutilizable para proyectos de punto de venta y referencia de una arquitectura MVC clásica, sin framework.
 
 ![PHP](https://img.shields.io/badge/PHP-8.2%2B-777BB4?logo=php&logoColor=white)
 ![MariaDB/MySQL](https://img.shields.io/badge/DB-MariaDB%20%7C%20MySQL-003545?logo=mariadb&logoColor=white)
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 ![Status](https://img.shields.io/badge/status-active-success)
 
+[Funcionalidades](#funcionalidades) · [Capturas](#capturas) · [Instalación](#instalación) · [Pruebas](#pruebas-y-análisis-estático) · [Seguridad](#seguridad) · [Contribuir](#contribuir)
+
 </div>
 
-## Características
+## Funcionalidades
 
-- Gestión de ventas con detalle por ítems y métodos de pago mixtos.
-- Control de inventario (stock, mínimos y máximos).
-- Gestión de productos, categorías y clientes.
-- Módulo de compras con actualización de stock.
-- Paneles y accesos diferenciados por rol.
-- Sistema de permisos granulares por rol.
-- Generación de comprobantes PDF con TCPDF.
+| Módulo               | Qué incluye                                                                                                                                                                                                                                                                                           |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Ventas**           | Registro con detalle por ítems y pago único o mixto (efectivo, tarjeta, QR, transferencia). Anulación con motivo obligatorio que revierte el stock y registra quién, cuándo y por qué. Comprobante PDF sin valor fiscal. El historial muestra por defecto los últimos 30 días, con filtro por fechas. |
+| **Compras**          | Ingreso de mercadería con actualización de stock y cancelación que revierte el stock de forma segura.                                                                                                                                                                                                 |
+| **Inventario**       | Productos con categorías, precios, stock mínimo y máximo, y descuento de stock atómico (sin stock negativo por ventas simultáneas).                                                                                                                                                                   |
+| **Clientes**         | Registro de clientes con historial de compras.                                                                                                                                                                                                                                                        |
+| **Organización**     | Empresa y sucursales; cada venta conserva la sucursal en la que se hizo.                                                                                                                                                                                                                              |
+| **Usuarios y roles** | Roles con matriz de permisos por módulo, dashboard propio por rol (administrador, supervisor, vendedor) y reglas que impiden dejar el sistema sin administrador.                                                                                                                                      |
+| **Sesiones**         | Auditoría de inicios de sesión y cierre remoto de sesiones por un administrador.                                                                                                                                                                                                                      |
+| **Reportes**         | Tablas con exportación a PDF, Excel, CSV, copia e impresión.                                                                                                                                                                                                                                          |
 
 ## Stack técnico
 
-| Capa      | Tecnologías                                                                 |
-| --------- | --------------------------------------------------------------------------- |
-| Backend   | PHP 8.2+, MariaDB/MySQL, PDO                                                |
-| Frontend  | Bootstrap 4, AdminLTE 3, jQuery, Chart.js, DataTables, Select2, SweetAlert2 |
-| Librerías | TCPDF, FontAwesome, Moment.js                                               |
+| Capa       | Tecnologías                                                                 |
+| ---------- | --------------------------------------------------------------------------- |
+| Backend    | PHP 8.2+, MariaDB/MySQL, PDO                                                |
+| Frontend   | Bootstrap 4, AdminLTE 3, jQuery, Chart.js, DataTables, Select2, SweetAlert2 |
+| Librerías  | TCPDF, FontAwesome, Moment.js                                               |
+| Desarrollo | PHPStan y php-parallel-lint (Composer, solo `require-dev`), GitHub Actions  |
 
-## Screenshots
+Las dependencias de ejecución van incluidas en `libs/` y `public/`: no hay paso de compilación.
+
+## Capturas
 
 ### Dashboard
 
-Vista general con métricas clave de ventas e inventario para seguimiento operativo.
+Métricas de ventas e inventario para el seguimiento operativo.
 
 ![Dashboard](./docs/screenshots/dashboard.png)
 
----
-
 ### Ventas
 
-Flujo de registro de ventas con detalle de productos y métodos de pago.
+Registro de ventas con detalle de productos y métodos de pago.
 
 ![Ventas](./docs/screenshots/ventas.png)
 
----
-
 ### Productos
 
-Gestión de catálogo, categorías, precios y control de stock.
+Catálogo, categorías, precios y control de stock.
 
 ![Productos](./docs/screenshots/productos.png)
 
-## Requisitos
+## Instalación
 
-- Apache 2.4+ con `mod_rewrite`
-- PHP 8.2+ con extensiones `pdo_mysql`, `gd`, `mbstring`, `zip`
-- MariaDB 10.3+ o MySQL 5.7+
-- XAMPP/LAMP (recomendado para entorno local)
+### Requisitos
 
-## Puesta en marcha rápida
+- Apache 2.4+ con `mod_rewrite` y `mod_headers`
+- PHP 8.2+ con las extensiones `pdo_mysql`, `gd`, `mbstring` y `zip`
+- MariaDB 10.4+ o MySQL 5.7+ (las migraciones incrementales usan sintaxis de MariaDB, como `IF NOT EXISTS`)
+- XAMPP o LAMP (recomendado en local)
 
 ### 1. Clonar el repositorio
 
@@ -77,43 +81,40 @@ git clone <URL_DEL_REPOSITORIO>
 cd FlowPOS
 ```
 
-### 2. Configurar entorno
+### 2. Configurar el entorno
 
 ```bash
 cp .env.example .env
 ```
 
-Variables principales:
+| Variable       | Descripción                                           | Ejemplo                     |
+| -------------- | ----------------------------------------------------- | --------------------------- |
+| `APP_NAME`     | Nombre visible de la aplicación                       | `FlowPOS`                   |
+| `APP_VERSION`  | Versión vigente; también versiona los assets JS y CSS | `1.4.0`                     |
+| `APP_CURRENCY` | Símbolo de moneda                                     | `Bs`, `$`, `€`, `S/`        |
+| `APP_URL`      | URL base, debe terminar en `/`                        | `http://localhost/FlowPOS/` |
+| `TIMEZONE`     | Zona horaria                                          | `America/La_Paz`            |
+| `DB_HOST`      | Servidor de base de datos                             | `localhost`                 |
+| `DB_NAME`      | Nombre de la base                                     | `flowpos`                   |
+| `DB_USER`      | Usuario de la base                                    | `root`                      |
+| `DB_PASS`      | Contraseña de la base                                 | (vacía en XAMPP)            |
+| `DB_CHARSET`   | Charset de la conexión (`utf8mb4` si falta)           | `utf8mb4`                   |
+| `DEBUG`        | Muestra errores en pantalla; `true` solo en local     | `false`                     |
 
-| Variable       | Descripción                      | Ejemplo                     |
-| -------------- | -------------------------------- | --------------------------- |
-| `APP_NAME`     | Nombre visible de la aplicación  | `FlowPOS`                   |
-| `APP_VERSION`  | Versión actual de la aplicación  | `1.3.1`                     |
-| `APP_CURRENCY` | Símbolo de moneda                | `Bs`, `$`, `€`, `S/`        |
-| `APP_URL`      | URL base (debe terminar con `/`) | `http://localhost/FlowPOS/` |
-| `TIMEZONE`     | Zona horaria PHP                 | `America/La_Paz`            |
-| `DB_HOST`      | Host de base de datos            | `localhost`                 |
-| `DB_NAME`      | Nombre de base de datos          | `flowpos`                   |
-| `DB_USER`      | Usuario de base de datos         | `root`                      |
-| `DB_PASS`      | Contraseña de base de datos      | ``                          |
-| `DEBUG`        | Modo debug (`true`/`false`)      | `false`                     |
-
-### 3. Crear base de datos e importar esquema
+### 3. Crear la base e importar el esquema
 
 ```bash
-mysql -u root -e "CREATE DATABASE flowpos CHARACTER SET utf8mb4;"
+mysql -u root -e "CREATE DATABASE flowpos CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;"
 mysql -u root flowpos < database/schema.sql
 ```
 
-### 4. (Opcional) Cargar datos de ejemplo
+`schema.sql` ya incluye los roles, el catálogo de permisos y su asignación inicial, así que se puede iniciar sesión sin más pasos.
 
-`schema.sql` ya incluye los roles, el catálogo de permisos y su asignación inicial, así que se puede iniciar sesión sin este paso; `seed.sql` solo añade datos de demostración.
+### 4. Datos de demostración (opcional)
 
 ```bash
 mysql -u root flowpos < database/seed.sql
 ```
-
-Credenciales demo (si importaste `seed.sql`):
 
 | Usuario               | Rol           | Clave      |
 | --------------------- | ------------- | ---------- |
@@ -121,117 +122,112 @@ Credenciales demo (si importaste `seed.sql`):
 | `supervisor@demo.com` | Supervisor    | `admin123` |
 | `vendedor@demo.com`   | Vendedor      | `admin123` |
 
-### 5. Permisos de escritura para uploads
+> **Advertencia:** estas cuentas tienen una clave pública y conocida. Úsalas solo en desarrollo local; en una instalación real no importes el seed, o cambia sus claves o elimínalas.
+
+### 5. Permisos de escritura para las subidas
 
 ```bash
 chmod 777 public/uploads/ public/uploads/productos/ public/uploads/usuarios/ public/uploads/empresas/
 ```
 
-### 6. Iniciar servicios y abrir la app
+La ejecución de scripts dentro de `public/uploads/` está bloqueada por su propio `.htaccess`.
+
+### 6. Iniciar y abrir
 
 ```bash
 sudo /opt/lampp/lampp start
 ```
 
-Abrir: `http://localhost/FlowPOS/`
+Abre `http://localhost/FlowPOS/`.
+
+### Actualizar una instalación existente
+
+1. Haz un dump de la base.
+2. Aplica en orden alfabético las migraciones de `database/migrations/` que aún no tengas; todas son idempotentes. `database/migrations/legacy/` solo sirve para bases anteriores a 1.2.0.
+3. Sube `APP_VERSION` en `.env`: los JS y CSS se sirven con `?v=APP_VERSION` y, sin el cambio, el navegador conserva la copia anterior.
+
+Cada versión indica en [`CHANGELOG.md`](./CHANGELOG.md) qué migraciones requiere.
 
 ## Pruebas y análisis estático
 
-Los tests son scripts PHP sin dependencias que corren contra una base `flowpos_test`, clonada desde la estructura de `flowpos` la primera vez (nunca tocan los datos reales):
+Los tests son scripts PHP que corren contra la base `flowpos_test`, que `php tests/run.php` recrea desde `database/schema.sql` en cada corrida; nunca tocan tus datos reales.
 
 ```bash
-php tests/run.php                  # todos los tests, check-escape y PHPStan
-php tests/VentaStockTest.php       # o uno solo
+composer install                   # herramientas de desarrollo (PHPStan y parallel-lint)
+php tests/run.php                  # todos los tests, guard de escape, lint y PHPStan
+php tests/VentaStockTest.php       # un test suelto (requiere que run.php haya creado flowpos_test)
 ```
 
-El análisis estático usa PHPStan nivel 1 con un baseline de los hallazgos heredados. Descarga `phpstan.phar` (versión 2.x, desde las releases oficiales de PHPStan) a `tools/` y ejecuta:
+`run.php` falla si un test no corre, no imprime `OK` o reporta una falla. PHPStan usa el nivel 1 con un baseline de hallazgos heredados que solo puede bajar. El mismo comando corre en CI (GitHub Actions) con PHP 8.2 y 8.3.
 
-```bash
-php tools/phpstan.phar analyse --memory-limit=512M
-```
+## Arquitectura
 
-Sobre una base preexistente, aplica también `database/migrations/2026_11_indices_fechas.sql` (índices por fecha para los filtros de rango).
-
-## Modelo de acceso
-
-Roles disponibles:
-
-- **Administrador**: acceso total.
-- **Supervisor**: operación y control.
-- **Vendedor**: flujo de venta y consulta. No puede anular ventas (reservado a supervisor/administrador).
-
-Los permisos granulares se administran por rol (matriz rol×permiso en `views/roles/permisos.php`), no por usuario individual. Restricciones a nivel de acción puntual (como la anulación de ventas) se aplican con un rol-check en el controlador correspondiente.
-
-## Estructura del proyecto
+MVC propio, sin router: las vistas y los controladores se incluyen directamente con `require`.
 
 ```text
 FlowPOS/
-├── index.php
-├── .htaccess          # bloquea .env, *.md, *.sql, .git/, database/, docs/ y libs/ por HTTP
-├── database/
-│   ├── schema.sql
-│   ├── seed.sql
-│   └── migrations/
-├── docs/              # guía de identidad visual y capturas del README (bloqueado por HTTP)
-├── scripts/           # herramientas CLI, p. ej. check-escape.php (bloqueado por HTTP)
-├── tests/             # tests contra la BD flowpos_test; `php tests/run.php` los corre todos (bloqueado por HTTP)
-├── tools/             # herramientas de desarrollo, p. ej. phpstan.phar (bloqueado por HTTP)
-├── config/
-├── controllers/
-├── models/
-├── services/
-├── views/
-├── libs/
-└── public/
+├── index.php           # entrada autenticada; despacha el dashboard según el rol
+├── config/             # carga de .env, configuración y conexión PDO (Singleton)
+├── models/             # acceso a datos, una clase por entidad
+├── controllers/        # clases y scripts de acción por módulo
+├── services/           # autorización, imágenes, rate limiting, sesiones, rangos de fechas
+├── views/              # vistas por módulo y layouts compartidos
+├── public/             # JS por módulo, CSS, imágenes, AdminLTE y subidas
+├── libs/               # TCPDF
+├── database/           # schema.sql, seed.sql y migrations/ (legacy/ = anteriores a 1.2.0)
+├── docs/               # identidad visual y capturas
+├── scripts/            # herramientas CLI, p. ej. check-escape.php
+├── tests/              # tests de caracterización y run.php
+└── tools/              # herramientas de desarrollo
 ```
+
+El `.htaccess` raíz bloquea por HTTP `.env`, los `*.md` y `*.sql`, y los directorios `.git`, `.github`, `database`, `docs`, `libs`, `scripts`, `tests`, `tools` y `vendor`.
+
+Las convenciones del proyecto (autorización, CSRF, escape de salida, fechas, stock y errores conocidos) están en [`CLAUDE.md`](./CLAUDE.md).
+
+## Modelo de acceso
+
+- **Administrador**: acceso total.
+- **Supervisor**: operación y control.
+- **Vendedor**: flujo de venta y consulta; no anula ventas.
+
+Los permisos se asignan por rol en la matriz rol×permiso (`views/roles/permisos.php`), no por usuario. Las restricciones de una sola acción, como anular una venta, se aplican además con una comprobación en el servidor, de modo que un POST directo no evade lo que la vista oculta.
+
+## Seguridad
+
+- **Autorización en servidor**: cada vista y cada endpoint de escritura comprueba el permiso del módulo; un test (`GuardEndpointsTest`) falla si un endpoint nuevo no lo hace.
+- **CSRF** en todos los formularios y endpoints de escritura.
+- **XSS**: los datos se guardan crudos y se escapan en cada salida (`e()` en PHP, `escapeHtml()` en JS); `scripts/check-escape.php` detecta una salida sin escapar.
+- **Login**: límite de intentos por cuenta e IP, mensajes que no revelan si la cuenta existe y contraseña mínima de 8 caracteres.
+- **Sesiones**: cookie `HttpOnly`, `SameSite=Lax` y `Secure` cuando `APP_URL` es HTTPS; revocación remota con token y validación en cada request.
+- **Cabeceras**: `X-Content-Type-Options`, `X-Frame-Options` y `Referrer-Policy`.
+- **Errores**: la base de datos nunca muestra su detalle al usuario; `DEBUG=false` por defecto.
+
+Antes de un despliegue real:
+
+- Usa HTTPS y credenciales de base de datos robustas.
+- No importes `seed.sql` ni dejes las cuentas demo.
+- Mantén `DEBUG=false` y no publiques `.env`.
+- Tras copiar el proyecto, comprueba que `curl -I <URL>/.env` devuelve 403.
+
+El historial de correcciones de seguridad y accesibilidad está en [`CHANGELOG.md`](./CHANGELOG.md).
 
 ## Identidad visual
 
-Logo, iconos para móvil y reglas de uso (colores, tamaños mínimos, qué logo va dónde) en [`docs/identidad-visual.md`](docs/identidad-visual.md); los archivos están en `public/img/`.
+Logo, iconos para móvil y reglas de uso en [`docs/identidad-visual.md`](docs/identidad-visual.md); los archivos están en `public/img/`.
 
-## Consideraciones de seguridad
+## Contribuir
 
-- Cambia inmediatamente las credenciales demo en cualquier despliegue real.
-- Usa `DEBUG=false` fuera de desarrollo.
-- No publiques el archivo `.env`.
-- Si trabajas con datos reales, configura HTTPS y credenciales de BD robustas.
-- Todos los formularios y endpoints AJAX de escritura están protegidos con CSRF (token de sesión validado en servidor); ver `CHANGELOG.md` [1.0.1].
-- El login tiene protección contra fuerza bruta (rate limiting por cuenta e IP con ventana deslizante); ver `CHANGELOG.md` [1.1.0].
-- Login y dashboards auditados y corregidos en accesibilidad (WCAG AA) y XSS de datos dinámicos; ver `CHANGELOG.md` [1.1.1].
-- Corregido acceso no autorizado (IDOR) al detalle de ventas/compras de otros usuarios y desactivados permisos redundantes tras filtrar el historial por usuario; ver `CHANGELOG.md` [1.1.3].
-- Corregido IDOR al anular ventas y al generar el comprobante PDF de ventas ajenas, y la autoría de venta (antes tomada de un campo de formulario, ahora siempre de la sesión); ver `CHANGELOG.md` [1.1.4].
-- Nivelado el módulo de compras al mismo estándar de seguridad de ventas: eliminado endpoint huérfano vulnerable a IDOR, agregado ownership check en el cambio de estado, corregido doble escape en el detalle y payload de productos filtrado a solo activos en el formulario de creación; ver `CHANGELOG.md` [1.1.5].
-- Corregida escalada de privilegios en el módulo de usuarios: un usuario no-administrador podía asignarse (o asignar a otro) el cargo Administrador, y podía degradar, cambiar la contraseña o desactivar una cuenta que ya era Administrador; ahora se valida tanto el cargo nuevo solicitado como el cargo actual del registro objetivo; ver `CHANGELOG.md` [1.1.6].
-- Productos y clientes migrados al mismo formato de formulario (cards por sección) y estandarizada la confirmación de activar/desactivar en un único helper compartido, reduciendo la superficie de código duplicado entre módulos; ver `CHANGELOG.md` [1.1.7].
-- Sistema de permisos migrado a control de acceso basado en roles (RBAC): asignación granular por usuario reemplazada por una matriz rol×permiso, con validaciones anti-escalada de privilegios basadas en el rol; ver `CHANGELOG.md` [1.2.0].
-- Auditoría de accesibilidad del catálogo de permisos, barrido de contraste WCAG AA en callouts y paginación de DataTables, y anulación de ventas restringida al rol supervisor/administrador con un rol-check en el servidor (el POST directo del rol vendedor es rechazado); ver `CHANGELOG.md` [1.2.1].
-- Auditoría de accesibilidad del módulo de roles (gestión y matriz de permisos): doble escape eliminado, matriz usable en móvil con columnas fijas y área táctil de 44px, contraste WCAG AA en botones/badges sólidos y anillo de foco de teclado restituido a nivel global; el botón "Desactivar" del último rol administrador activo se oculta; ver `CHANGELOG.md` [1.2.2].
-- Auditoría de accesibilidad del módulo de compras (WCAG AA): nombres accesibles en botones icon-only y de colapso de panel, mensajes de error enlazados a sus campos (`aria-describedby` + `aria-invalid`) en el carrito y la fecha, contraste del modal de productos y del total de compra, y layout compartido (sidebar y navbar con landmarks y nombres accesibles, breadcrumb y footer con contraste mejorado); el área de toque táctil de 44px ahora cubre también los `.btn-sm` aislados con un `::before` que no agranda la caja visible; ver `CHANGELOG.md` [1.2.3].
-- Auditoría de accesibilidad del módulo de usuarios (WCAG AA, 0 violaciones axe-core): contraste mejorado en pestañas inactivas de `card-outline-tabs`, enlaces/íconos del navbar y pills activos (global en `common.css`), nombre accesible en el botón de colapso, `role="presentation"` en los `<li>` de los tablists y `role="status"` en el badge de estado del avatar; `aria-selected` de las pestañas tipo pill sincronizado globalmente; reportes DataTables sin la columna de Imágen; confirmación de activar/desactivar migrada al helper compartido; previews de imagen sin `src="#"` y con `alt` descriptivo en español; ver `CHANGELOG.md` [1.2.4].
-- **Refactor masivo del módulo Dashboard (1.2.5)**: eliminado ~1,200 líneas duplicadas entre `dashboard.js`, `dashboard_supervisor.js`, `dashboard_vendedor.js` extrayendo lógica compartida a `dashboard-core.js` (cache 5 min, fetch con manejo de errores, Chart.js 4+ config, selector de período, impresión de tickets, tablas accesibles para gráficos); autorización consistente vía `AuthorizationService::tienePermisoNombre()` con permisos granulares `dashboard_supervisor`/`dashboard_vendedor`; theming con CSS custom properties `--chart-color-*` y dark mode funcional; paridad de features en vendedor (período "Este año" y "Personalizado"); lazy-load de gráficos con IntersectionObserver; `APP_VERSION` sincronizado a 1.2.5; ver `CHANGELOG.md` [1.2.5].
-
-- **Endurecimiento de seguridad (1.2.8–1.2.10)**: `.htaccess` en la raíz que bloquea `.env`, `.git/`, `database/` y `docs/`; permisos verificados en el servidor en los endpoints AJAX de categorías, empresa y sucursales; XSS por atributos `data-*` y por impresión de DataTables corregido (SweetAlert2 con `titleText`); cookie de sesión `HttpOnly` + `SameSite=Lax`; login sin enumeración de usuarios; errores de BD sin detalle técnico al usuario; sesiones cerradas al desactivar a un usuario o cambiarle el rol; el sistema no puede quedarse sin administradores activos. Tras desplegar, comprueba que `curl -I http://tu-host/.env` responde 403; ver `CHANGELOG.md` [1.2.9] y [1.2.10].
-- **Rendimiento, stock atómico y pruebas (1.3.0)**: los filtros de fecha usan rangos que aprovechan índices nuevos (migración `2026_11_indices_fechas.sql`), el stock se descuenta de forma atómica con un mensaje claro cuando no alcanza, el dashboard deja de contar dos veces las ventas con pago mixto y el conteo de usuarios por sucursal filtra por sucursal. Los endpoints AJAX comparten un guard único (`requireAjaxEndpoint()`), los dashboards por rol una clase base, y se agregan tests de caracterización y PHPStan; ver `CHANGELOG.md` [1.3.0].
-- **Tests, guards y consistencia (1.3.1)**: `php tests/run.php` corre todos los tests, el guard de escape y PHPStan; se cubren autorización, usuarios, compras, rate limiting y sesiones, y se corrigen la edición de usuarios (último administrador, sucursal), la cancelación de compras y la sucursal del recibo. `schema.sql` ya incluye roles y permisos; ver `CHANGELOG.md` [1.3.1].
-- **Auditoría de seguridad (1.2.12)**: el `.htaccess` de la raíz volvía a servir `.env`, `.env.example` y los `*.md` porque un formateador había cambiado los `*` de su regex por `_`; reescrito sin asteriscos y verificado con `curl` (403). Además, el login ya no delata qué cuentas existen por tiempo de respuesta y el `limite` de los dashboards se acota a 1–50; ver `CHANGELOG.md` [1.2.12].
-- **Escape al mostrar y auditoría de sesiones (1.2.11)**: los datos se guardan crudos y se escapan en cada salida (`e()` en PHP, `escapeHtml()` en JS), lo que corrige correos con apóstrofo, contraseñas con símbolos y el doble escape al editar; incluye `scripts/check-escape.php` (guard) y `scripts/decodificar_entidades.php` (migración de datos que se ejecuta una sola vez al desplegar). Sesiones: orden numérico, historial acotado, purga automática de cerradas con más de 180 días y JS compartido. Verificado de punta a punta con Playwright en todos los módulos y roles; ver `CHANGELOG.md` [1.2.11].
-
-## Changelog
-
-El historial de cambios del proyecto está en [`CHANGELOG.md`](./CHANGELOG.md).
-
-## Contribuciones
-
-Las contribuciones son bienvenidas. Revisa primero la guía en [`CONTRIBUTING.md`](./CONTRIBUTING.md). Para cambios grandes, abre un issue antes del PR.
+Las contribuciones son bienvenidas. Lee primero [`CONTRIBUTING.md`](./CONTRIBUTING.md) y, para cambios grandes, abre un issue antes del PR. Todo cambio debe dejar `php tests/run.php` en verde.
 
 ## Licencia
 
-Distribuido bajo la licencia MIT. Ver el archivo [`LICENSE`](./LICENSE).
+Distribuido bajo la licencia MIT. Ver [`LICENSE`](./LICENSE).
 
 <div align="center">
 
 ---
 
-Hecho con PHP + MariaDB para la comunidad open source.
+Hecho con PHP y MariaDB para la comunidad open source.
 
 </div>

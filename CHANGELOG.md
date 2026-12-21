@@ -7,6 +7,40 @@ y el versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-21
+
+### Added
+
+- **Anulación de ventas con motivo**: `Venta::anular()` guarda quién anula, cuándo y por qué (`idusuario_anula`, `fecha_anulacion`, `motivo_anulacion`; motivo obligatorio de hasta 255 caracteres). El `SweetAlert` de anular pide el motivo y `views/ventas/show.php` lo muestra (las anuladas antes dicen "No registrado"). Las barreras (permiso del módulo, rol, propiedad, motivo) viven en `VentaController::anularComo()`. Migración `2026_12_venta_anulacion.sql`.
+- **Sucursal fija en la venta**: `venta.idsucursal` se guarda al vender y el recibo usa esa sucursal; las ventas anteriores toman la sucursal actual del vendedor como mejor aproximación. Migración `2026_12_venta_sucursal.sql`.
+- **Rango de fechas en los listados de ventas y compras**: por defecto los últimos 30 días, con filtro desde/hasta y "Ver todo" (`services/RangoFechas.php`). Con 50.000 ventas la consulta pasó de ~294 ms a ~13 ms al usar el índice `(estado, fechacreacion)`.
+- **Herramientas de desarrollo con Composer** (`require-dev`: PHPStan y php-parallel-lint; `vendor/` ignorado y bloqueado por `.htaccess`), **CI** en GitHub Actions (PHP 8.2 y 8.3 con MariaDB) y **Dependabot** para composer y las actions.
+- **Tests nuevos**: guardas de roles (`RolGuardsTest`), anulación (`VentaAnularTest`), stock al editar productos (`ProductoStockTest`), dashboard de los roles (`PermisoDashboardTest`), política de contraseña (`ClavePoliticaTest`), cookie de sesión (`SesionCookieTest`), charset (`CharsetTest`), migraciones reproducibles (`MigracionesTest`) y rango de los listados (`ListadoRangoTest`).
+- **Cabeceras de seguridad** `X-Content-Type-Options`, `X-Frame-Options` y `Referrer-Policy` en el `.htaccess` raíz.
+
+### Changed
+
+- **`php tests/run.php` ya no da falsos verdes**: recrea `flowpos_test` desde `database/schema.sql` en cada corrida (nunca clona `flowpos`), falla si un test no corre o no imprime `OK`, y suma el lint. Sin `.env`, la carga termina con código 1.
+- **`GuardEndpointsTest`** exige también control de permiso en todo endpoint de escritura (excepciones por diseño: login, logout y cambio de clave del perfil).
+- **Contraseña mínima de 8 caracteres** (`Usuario::CLAVE_MIN_LONGITUD`), validada en servidor y mostrada en los formularios.
+- **Un solo cargador de `.env`** (`config/env.php`), que también aplica `DEBUG`: `display_errors` solo con `DEBUG=true`. La cookie de sesión lleva `Secure` cuando `APP_URL` es HTTPS.
+- **Todas las tablas pasan a `utf8mb4` / `utf8mb4_general_ci`** (`schema.sql` lo declara por tabla; `DB_CHARSET` por defecto `utf8mb4`). Migración `2026_12_utf8mb4.sql`.
+- **Migraciones reproducibles**: `2026_08_rbac.sql` pasa a `database/migrations/legacy/`, se agrega `2026_12_intento_login.sql` y `2026_09_sesiones_revocacion.sql` ya no cierra de nuevo las sesiones abiertas al reaplicarse.
+- `Rol::DASHBOARDS` es la única lista de dashboards válidos y se valida al guardar un rol.
+- `database/seed.sql`, README y CONTRIBUTING avisan de que las cuentas demo son solo para desarrollo local.
+- Código sin uso eliminado: `Cliente::buscar()`, `Producto::getByCategoria()`, `Producto::actualizarStock()`, `ProductoController::obtenerStockBajo()` y `ProductoController::obtenerPorCategoria()`.
+
+### Fixed
+
+- **Editar el stock de un producto con el formulario abierto** podía dejarlo negativo; el ajuste se aplica de forma atómica y, si ya no alcanza, avisa que el stock cambió.
+- **Permisos duplicados por nombre**: `permiso.nombre` es único (`uq_permiso_nombre`, migración `2026_12_permiso_nombre_unico.sql`).
+- **Imágenes sin escapar** en `header`, productos, usuarios y sesiones: ahora salen con `e()` y `scripts/check-escape.php` ya no trata `imagen` como clave segura.
+- Guardas de roles cubiertas por test: último rol administrador, desactivar o eliminar un rol con usuarios, eliminar un rol de sistema y editar los permisos del propio rol.
+
+### Migraciones a aplicar sobre una base existente
+
+Haz un dump antes y aplica en este orden (todas idempotentes): `2026_12_permiso_nombre_unico.sql` (antes corre su `SELECT` de duplicados, debe dar 0 filas), `2026_12_intento_login.sql`, `2026_12_utf8mb4.sql` (el `ALTER DATABASE` va a mano), `2026_12_venta_sucursal.sql` y `2026_12_venta_anulacion.sql`.
+
 ## [1.3.1] - 2026-12-11
 
 ### Added
