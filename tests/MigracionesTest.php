@@ -69,11 +69,14 @@ function diferencias(array $a, array $b)
 /** Tablas y columnas de texto cuya collation no es la indicada (vacío = todo coincide). */
 function coleccionesDistintas(PDO $pdo, $collation)
 {
-    $t = $pdo->prepare('SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_COLLATION <> ?');
-    $t->execute([$collation]);
-    $c = $pdo->prepare('SELECT CONCAT(TABLE_NAME, \'.\', COLUMN_NAME) FROM information_schema.COLUMNS
-        WHERE TABLE_SCHEMA = DATABASE() AND COLLATION_NAME IS NOT NULL AND COLLATION_NAME <> ?');
-    $c->execute([$collation]);
+    // MariaDB 10.6+ informa el antiguo utf8 como utf8mb3 en information_schema.
+    $validas = $collation === 'utf8_general_ci' ? ['utf8_general_ci', 'utf8mb3_general_ci'] : [$collation];
+    $marcas = implode(', ', array_fill(0, count($validas), '?'));
+    $t = $pdo->prepare("SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_COLLATION NOT IN ($marcas)");
+    $t->execute($validas);
+    $c = $pdo->prepare("SELECT CONCAT(TABLE_NAME, '.', COLUMN_NAME) FROM information_schema.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND COLLATION_NAME IS NOT NULL AND COLLATION_NAME NOT IN ($marcas)");
+    $c->execute($validas);
     return array_merge($t->fetchAll(PDO::FETCH_COLUMN), $c->fetchAll(PDO::FETCH_COLUMN));
 }
 
