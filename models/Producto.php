@@ -163,6 +163,8 @@ class Producto
             // Con 'stock_delta' el ajuste es relativo y atómico; sin él, valor absoluto
             $usaDelta = isset($datos['stock_delta']);
             $expresionStock = $usaDelta ? 'stock + :stock' : ':stock';
+            // Con delta, el UPDATE no se aplica si dejaría el stock bajo cero (ventas ocurridas con el formulario abierto)
+            $condicionStock = $usaDelta ? ' AND stock + :deltaminimo >= 0' : '';
             $query = "UPDATE {$this->tabla} SET 
                      idcategoria = :idcategoria, 
                      codigo = :codigo, 
@@ -175,7 +177,7 @@ class Producto
                      preciocompra = :preciocompra, 
                      imagen = :imagen, 
                      estado = :estado 
-                     WHERE idproducto = :id";
+                     WHERE idproducto = :id{$condicionStock}";
 
             $stmt = $this->conexion->prepare($query);
 
@@ -185,6 +187,10 @@ class Producto
             $stmt->bindParam(':precioventa', $datos['precioventa'], PDO::PARAM_STR);
             $stmt->bindParam(':preciocompra', $datos['preciocompra'], PDO::PARAM_STR);
             $stmt->bindParam(':estado', $datos['estado'], PDO::PARAM_INT);
+            if ($usaDelta) {
+                $delta = (int)$datos['stock_delta'];
+                $stmt->bindValue(':deltaminimo', $delta, PDO::PARAM_INT);
+            }
 
             // Manejar campos opcionales
             $this->bindOptionalParam($stmt, ':codigo', $datos['codigo'] ?? null);
@@ -194,28 +200,21 @@ class Producto
             $this->bindOptionalParam($stmt, ':stockmaximo', $datos['stockmaximo'] ?? null, PDO::PARAM_INT);
             $this->bindOptionalParam($stmt, ':imagen', $datos['imagen'] ?? null);
 
-            return $stmt->execute();
-        } catch (PDOException $e) {
-            $this->lastError = $e->getMessage();
-            return false;
-        }
-    }
+            $stmt->execute();
 
-    /**
-     * Actualiza el stock de un producto
-     * 
-     * @param int $id ID del producto
-     * @param int $cantidad Cantidad a sumar (positivo) o restar (negativo)
-     * @return bool True si se actualizó correctamente, False en caso contrario
-     */
-    public function actualizarStock($id, $cantidad)
-    {
-        try {
-            $query = "UPDATE {$this->tabla} SET stock = stock + :cantidad WHERE idproducto = :id";
-            $stmt = $this->conexion->prepare($query);
-            $stmt->bindParam(':cantidad', $cantidad, PDO::PARAM_INT);
-            $stmt->bindParam(':id', $id, PDO::PARAM_INT);
-            return $stmt->execute();
+            // rowCount() es 0 tanto si el guard de stock lo impidió como si ningún valor cambió:
+            // se distingue releyendo el stock real
+            if ($usaDelta && $stmt->rowCount() === 0) {
+                $lectura = $this->conexion->prepare("SELECT stock FROM {$this->tabla} WHERE idproducto = :id");
+                $lectura->bindValue(':id', $id, PDO::PARAM_INT);
+                $lectura->execute();
+                $stockActual = $lectura->fetchColumn();
+                if ($stockActual !== false && (int)$stockActual + $delta < 0) {
+                    $this->lastError = 'El stock cambió desde que abrió el formulario; no alcanza para aplicar el ajuste. Recargue la página.';
+                    return false;
+                }
+            }
+            return true;
         } catch (PDOException $e) {
             $this->lastError = $e->getMessage();
             return false;
@@ -305,28 +304,6 @@ class Producto
         } catch (PDOException $e) {
             $this->lastError = $e->getMessage();
             return false;
-        }
-    }
-
-    /**
-     * Obtiene productos por categoría
-     * 
-     * @param int $id_categoria ID de la categoría
-     * @return array Lista de productos
-     */
-    public function getByCategoria($id_categoria)
-    {
-        try {
-            $query = "SELECT * FROM {$this->tabla} 
-                     WHERE idcategoria = :id_categoria AND estado = 1
-                     ORDER BY nombre";
-            $stmt = $this->conexion->prepare($query);
-            $stmt->bindParam(':id_categoria', $id_categoria, PDO::PARAM_INT);
-            $stmt->execute();
-            return $stmt->fetchAll(PDO::FETCH_ASSOC);
-        } catch (PDOException $e) {
-            $this->lastError = $e->getMessage();
-            return [];
         }
     }
 

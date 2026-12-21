@@ -367,56 +367,6 @@ class Cliente
     }
 
     /**
-     * Busca clientes por diferentes criterios
-     * @param array $criterios Criterios de búsqueda
-     * @return array Resultados de la búsqueda
-     */
-    public function buscar($criterios)
-    {
-        try {
-            $query = "SELECT * FROM {$this->tabla} WHERE 1=1";
-            $params = [];
-
-            // Filtro por nombres o apellidos
-            if (!empty($criterios['busqueda'])) {
-                $query .= " AND (nombres LIKE :busqueda OR apellidopaterno LIKE :busqueda OR apellidomaterno LIKE :busqueda)";
-                $params[':busqueda'] = "%{$criterios['busqueda']}%";
-            }
-
-            // Filtro por tipo de documento
-            if (!empty($criterios['tipodocumento'])) {
-                $query .= " AND tipodocumento = :tipodocumento";
-                $params[':tipodocumento'] = $criterios['tipodocumento'];
-            }
-
-            // Filtro por número de documento
-            if (!empty($criterios['numdocumento'])) {
-                $query .= " AND numdocumento LIKE :numdocumento";
-                $params[':numdocumento'] = "%{$criterios['numdocumento']}%";
-            }
-
-            // Filtro por estado
-            if (isset($criterios['estado']) && $criterios['estado'] !== '') {
-                $query .= " AND estado = :estado";
-                $params[':estado'] = $criterios['estado'];
-            }
-
-            $query .= " ORDER BY idcliente DESC";
-
-            $stmt = $this->conexion->prepare($query);
-            foreach ($params as $key => $value) {
-                $stmt->bindValue($key, $value);
-            }
-
-            $stmt->execute();
-            return $stmt->fetchAll(PDO::FETCH_ASSOC);
-        } catch (PDOException $e) {
-            $this->lastError = $e->getMessage();
-            return [];
-        }
-    }
-
-    /**
      * Obtiene el ID del último cliente insertado
      * @return int ID del último cliente insertado
      */

@@ -280,27 +280,6 @@ class ProductoController
     }
 
     /**
-     * Obtiene productos con stock bajo (para notificaciones)
-     * 
-     * @return array Lista de productos con stock bajo
-     */
-    public function obtenerStockBajo()
-    {
-        return $this->modelo->getStockBajo();
-    }
-
-    /**
-     * Obtiene productos por categoría (para menús o filtros)
-     * 
-     * @param int $id_categoria ID de la categoría
-     * @return array Lista de productos en la categoría
-     */
-    public function obtenerPorCategoria($id_categoria)
-    {
-        return $this->modelo->getByCategoria($id_categoria);
-    }
-
-    /**
      * Obtiene los últimos movimientos de un producto (ventas y compras)
      * 
      * @param int $idproducto ID del producto
