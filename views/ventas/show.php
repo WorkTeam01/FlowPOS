@@ -287,7 +287,13 @@ include_once '../layouts/header.php';
                             <?php if ($venta['estado'] == 0) : ?>
                                 <div class="alert alert-default-warning <?= !empty($venta['observacion']) ? 'mt-3' : '' ?> mb-0">
                                     <i class="icon fas fa-info-circle"></i>
-                                    Esta venta fue anulada el <?= date('d/m/Y H:i', strtotime($venta['fechaactualizacion'])); ?>.
+                                    <?php
+                                    $anuladaPor = trim(($venta['anula_nombre'] ?? '') . ' ' . ($venta['anula_apellido'] ?? ''));
+                                    $fechaAnulacion = !empty($venta['fecha_anulacion']) ? date('d/m/Y H:i', strtotime($venta['fecha_anulacion'])) : '';
+                                    ?>
+                                    Anulada por <?= e($anuladaPor !== '' ? $anuladaPor : 'No registrado'); ?>
+                                    el <?= e($fechaAnulacion !== '' ? $fechaAnulacion : date('d/m/Y H:i', strtotime($venta['fechaactualizacion']))); ?>
+                                    &mdash; Motivo: <?= e(!empty($venta['motivo_anulacion']) ? $venta['motivo_anulacion'] : 'No registrado'); ?>.
                                     El stock de los productos fue restaurado.
                                 </div>
                             <?php endif; ?>

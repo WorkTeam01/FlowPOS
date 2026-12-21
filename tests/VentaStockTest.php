@@ -72,7 +72,7 @@ verificar('dentro del stock no hay errores', [], $validar->invoke($controller, $
 $pdo->exec('UPDATE producto SET stock = 5 WHERE idproducto = 9001');
 $id = $venta->crear($datos(2));
 verificar('stock tras vender 2 de 5', 3, $stock());
-verificar('anular la venta', true, $venta->anular($id));
+verificar('anular la venta', true, $venta->anular($id, 7, 'TEST-stock'));
 verificar('anular devuelve el stock', 5, $stock());
 
 $pdo->exec('SET FOREIGN_KEY_CHECKS = 1');

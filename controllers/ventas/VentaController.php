@@ -30,13 +30,14 @@ class VentaController
      * Muestra la lista de ventas
      *
      * @param int|null $idusuario Si se indica, limita el listado a las ventas de ese usuario
+     * @param array $rango Rango de RangoFechas::resolver()
      * @return array Lista de ventas
      */
-    public function index($idusuario = null)
+    public function index($idusuario = null, array $rango = ['desde' => null, 'hasta' => null])
     {
         $ventas = $idusuario !== null
-            ? $this->modelo->getPorUsuario($idusuario)
-            : $this->modelo->getAll();
+            ? $this->modelo->getPorUsuario($idusuario, $rango['desde'], $rango['hasta'])
+            : $this->modelo->getAll($rango['desde'], $rango['hasta']);
 
         return $this->adjuntarInfoMetodoPago($ventas);
     }
@@ -474,19 +475,58 @@ class VentaController
      * Anula una venta
      *
      * @param int $id ID de la venta
+     * @param int $idUsuario Usuario que anula
+     * @param string $motivo Motivo ya validado (ver anularComo)
      * @return array Resultado de la operación
      */
-    public function anular($id = null)
+    public function anular($id, $idUsuario, $motivo)
     {
         if (!$id) {
             return ['success' => false, 'message' => 'ID de venta no válido', 'icon' => 'error'];
         }
 
-        if ($this->modelo->anular($id)) {
+        if ($this->modelo->anular($id, $idUsuario, $motivo)) {
             return ['success' => true, 'message' => 'Venta anulada correctamente', 'icon' => 'success'];
         } else {
             return ['success' => false, 'message' => mensajeErrorSeguro('Error al anular la venta', $this->modelo->getLastError()), 'icon' => 'error'];
         }
+    }
+
+    /**
+     * Anula una venta aplicando las barreras de negocio: permiso del módulo, rol
+     * y propiedad. Un POST directo evade lo que la vista oculte, así que las
+     * barreras viven aquí y no en la vista.
+     *
+     * @return array{success: bool, message: string, icon: string}
+     */
+    public function anularComo($idVenta, $idUsuario, $rolUsuario, $motivo = '')
+    {
+        require_once __DIR__ . '/../../services/AuthorizationService.php';
+        $auth = new AuthorizationService();
+        $esAdmin = $auth->esAdministrador($idUsuario);
+
+        if (!$esAdmin && !$auth->tienePermisoNombre($idUsuario, 'ventas')) {
+            return ['success' => false, 'message' => 'No tiene permisos para realizar esta acción.', 'icon' => 'error'];
+        }
+
+        if (!AuthorizationService::rolPuedeAnularVentas($rolUsuario ?? '', $esAdmin)) {
+            return ['success' => false, 'message' => 'Su rol no permite anular ventas. Solicítelo a un supervisor.', 'icon' => 'error'];
+        }
+
+        $venta = $this->modelo->getById($idVenta);
+        if (!$venta || (!$esAdmin && (int) $venta['idusuario'] !== (int) $idUsuario)) {
+            return ['success' => false, 'message' => 'No tiene permisos para anular esta venta.', 'icon' => 'error'];
+        }
+
+        $motivo = trim((string) $motivo);
+        if ($motivo === '') {
+            return ['success' => false, 'message' => 'Debe indicar el motivo de la anulación.', 'icon' => 'error'];
+        }
+        if (mb_strlen($motivo) > 255) {
+            return ['success' => false, 'message' => 'El motivo no puede superar 255 caracteres.', 'icon' => 'error'];
+        }
+
+        return $this->anular($idVenta, $idUsuario, $motivo);
     }
 
     /**

@@ -9,6 +9,7 @@
  */
 
 require_once __DIR__ . '/../config/conexion.php';
+require_once __DIR__ . '/../services/RangoFechas.php';
 
 class Venta
 {
@@ -108,18 +109,24 @@ class Venta
         }
     }
 
-    public function getAll()
+    /**
+     * @param string|null $desde Fecha Y-m-d inicial (incluida); null = sin límite
+     * @param string|null $hasta Fecha Y-m-d final (incluida); null = sin límite
+     */
+    public function getAll($desde = null, $hasta = null)
     {
         try {
+            [$filtro, $params] = RangoFechas::condicionSql('v', 'estado', 'fechacreacion', $desde, $hasta);
             $query = "SELECT v.*, 
                       CONCAT(c.nombres, ' ', c.apellidopaterno) as cliente_nombre,
                       u.nombre as usuario_nombre 
                       FROM {$this->tabla} v
                       LEFT JOIN cliente c ON v.idcliente = c.idcliente
                       JOIN usuarios u ON v.idusuario = u.idusuario
+                      WHERE 1 = 1{$filtro}
                       ORDER BY v.idventa DESC";
             $stmt = $this->conexion->prepare($query);
-            $stmt->execute();
+            $stmt->execute($params);
             return $stmt->fetchAll(PDO::FETCH_ASSOC);
         } catch (PDOException $e) {
             $this->lastError = $e->getMessage();
@@ -141,10 +148,13 @@ class Venta
                 CONCAT(c.nombres, ' ', c.apellidopaterno) as cliente_nombre,
                 c.numdocumento as numdocumento_cliente,
                 u.nombre as usuario_nombre, 
-                u.apellidopaterno as usuario_apellido
+                u.apellidopaterno as usuario_apellido,
+                ua.nombre as anula_nombre,
+                ua.apellidopaterno as anula_apellido
                 FROM {$this->tabla} v
                 LEFT JOIN cliente c ON v.idcliente = c.idcliente
                 JOIN usuarios u ON v.idusuario = u.idusuario
+                LEFT JOIN usuarios ua ON v.idusuario_anula = ua.idusuario
                 WHERE v.idventa = :id";
             $stmt = $this->conexion->prepare($query);
             $stmt->bindParam(':id', $id, PDO::PARAM_INT);
@@ -179,12 +189,15 @@ class Venta
             $stmtEmpresa->execute();
             $empresa = $stmtEmpresa->fetch(PDO::FETCH_ASSOC);
 
-            // Obtener datos de la sucursal
+            // Sucursal guardada en la venta; las anteriores a esa columna usan la actual del vendedor.
             $stmtSucursal = $this->conexion->prepare(
                 "SELECT s.nombre as nombre_sucursal FROM sucursal s
-                 JOIN usuarios u ON u.idsucursal = s.idsucursal
-                 WHERE u.idusuario = :idusuario"
+                 WHERE s.idsucursal = COALESCE(
+                     :idsucursal,
+                     (SELECT u.idsucursal FROM usuarios u WHERE u.idusuario = :idusuario)
+                 )"
             );
+            $stmtSucursal->bindValue(':idsucursal', $venta['idsucursal'] === null ? null : (int) $venta['idsucursal'], $venta['idsucursal'] === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
             $stmtSucursal->bindValue(':idusuario', (int) $venta['idusuario'], PDO::PARAM_INT);
             $stmtSucursal->execute();
             $sucursal = $stmtSucursal->fetch(PDO::FETCH_ASSOC);
@@ -220,9 +233,9 @@ class Venta
 
             // Insertar la cabecera de la venta
             $query = "INSERT INTO {$this->tabla} 
-                 (idcliente, idusuario, totalventa, observacion, fechacreacion, estado) 
+                 (idcliente, idusuario, idsucursal, totalventa, observacion, fechacreacion, estado) 
                  VALUES 
-                 (:idcliente, :idusuario, :totalventa, :observacion, NOW(), :estado)";
+                 (:idcliente, :idusuario, (SELECT u.idsucursal FROM usuarios u WHERE u.idusuario = :idusuario_sucursal), :totalventa, :observacion, NOW(), :estado)";
 
             $stmt = $this->conexion->prepare($query);
 
@@ -235,6 +248,8 @@ class Venta
 
             $stmt->bindParam(':idcliente', $idcliente, PDO::PARAM_INT);
             $stmt->bindParam(':idusuario', $idusuario, PDO::PARAM_INT);
+            // La sucursal queda fijada al vender: el recibo no cambia si el vendedor se muda después.
+            $stmt->bindParam(':idusuario_sucursal', $idusuario, PDO::PARAM_INT);
             $stmt->bindParam(':totalventa', $totalventa, PDO::PARAM_STR);
             $stmt->bindParam(':observacion', $observacion, PDO::PARAM_STR);
             $stmt->bindParam(':estado', $estado, PDO::PARAM_INT);
@@ -342,9 +357,11 @@ class Venta
      * Anula una venta y revierte el stock de productos
      * 
      * @param int $id ID de la venta
+     * @param int $idUsuario Usuario que anula
+     * @param string $motivo Motivo de la anulación (se guarda crudo; se escapa al mostrar)
      * @return bool True si se anuló correctamente, False en caso contrario
      */
-    public function anular($id)
+    public function anular($id, $idUsuario, $motivo)
     {
         try {
             $this->conexion->beginTransaction();
@@ -374,9 +391,21 @@ class Venta
                 throw new PDOException("Error al anular los pagos");
             }
 
-            // Actualizar el estado de la venta
+            // Actualizar el estado de la venta y dejar constancia de quién, cuándo y por qué
             if (!$this->actualizarEstado($id, 0)) {
                 throw new PDOException("Error al actualizar el estado de la venta");
+            }
+
+            // El bloqueo de fila y el chequeo de estado garantizan que esto solo corre en la anulación efectiva
+            $auditoria = $this->conexion->prepare(
+                "UPDATE {$this->tabla} SET idusuario_anula = :usuario, fecha_anulacion = NOW(), motivo_anulacion = :motivo
+                 WHERE idventa = :id"
+            );
+            $auditoria->bindValue(':usuario', $idUsuario, PDO::PARAM_INT);
+            $auditoria->bindValue(':motivo', $motivo, PDO::PARAM_STR);
+            $auditoria->bindValue(':id', $id, PDO::PARAM_INT);
+            if (!$auditoria->execute()) {
+                throw new PDOException("Error al registrar la anulación");
             }
 
             $this->conexion->commit();
@@ -460,19 +489,23 @@ class Venta
      * @param int $idUsuario ID del usuario
      * @return array Lista de ventas del usuario
      */
-    public function getPorUsuario($idUsuario)
+    public function getPorUsuario($idUsuario, $desde = null, $hasta = null)
     {
         try {
+            [$filtro, $params] = RangoFechas::condicionSql('v', 'estado', 'fechacreacion', $desde, $hasta);
             $query = "SELECT v.*, 
                       CONCAT(c.nombres, ' ', c.apellidopaterno) as cliente_nombre,
                       u.nombre as usuario_nombre 
                       FROM {$this->tabla} v
                       LEFT JOIN cliente c ON v.idcliente = c.idcliente
                       JOIN usuarios u ON v.idusuario = u.idusuario
-                      WHERE v.idusuario = :idUsuario
+                      WHERE v.idusuario = :idUsuario{$filtro}
                       ORDER BY v.fechacreacion DESC";
             $stmt = $this->conexion->prepare($query);
-            $stmt->bindParam(':idUsuario', $idUsuario, PDO::PARAM_INT);
+            $stmt->bindValue(':idUsuario', $idUsuario, PDO::PARAM_INT);
+            foreach ($params as $nombre => $valor) {
+                $stmt->bindValue($nombre, $valor);
+            }
             $stmt->execute();
             return $stmt->fetchAll(PDO::FETCH_ASSOC);
         } catch (PDOException $e) {

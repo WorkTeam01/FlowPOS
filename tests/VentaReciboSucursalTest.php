@@ -39,5 +39,29 @@ $venta = new Venta();
 verificar('vendedor con sucursal: la suya', 'TEST segunda', $venta->getById(9007)['sucursal']['nombre_sucursal'] ?? null);
 verificar('vendedor sin sucursal: la primera', 'TEST primera', $venta->getById(9008)['sucursal']['nombre_sucursal'] ?? null);
 
-vaciarTablas($pdo, ['venta', 'usuarios', 'sucursal', 'empresa']);
+// La venta fija su sucursal al crearse: mover al vendedor después no cambia el recibo anterior.
+$pagos = [['metodopago' => 'efectivo', 'monto' => 10, 'pagorecibido' => 10, 'cambio' => 0]];
+$pdo->exec('UPDATE usuarios SET idsucursal = 9001 WHERE idusuario = 7');
+$idA = $venta->crear([
+    'idcliente' => null, 'idusuario' => 7, 'totalventa' => 0, 'observacion' => 'TEST', 'estado' => 1,
+    'detalles' => [], 'pagos' => $pagos,
+]);
+verificar('crear: devuelve el id', true, (int) $idA > 0);
+verificar('crear: guarda la sucursal vigente', 9001, (int) $pdo->query("SELECT idsucursal FROM venta WHERE idventa = " . (int) $idA)->fetchColumn());
+
+$pdo->exec('UPDATE usuarios SET idsucursal = 9002 WHERE idusuario = 7');
+verificar('venta anterior conserva la sucursal original', 'TEST primera', $venta->getById($idA)['sucursal']['nombre_sucursal'] ?? null);
+
+$idB = $venta->crear([
+    'idcliente' => null, 'idusuario' => 7, 'totalventa' => 0, 'observacion' => 'TEST', 'estado' => 1,
+    'detalles' => [], 'pagos' => $pagos,
+]);
+verificar('venta nueva muestra la sucursal nueva', 'TEST segunda', $venta->getById($idB)['sucursal']['nombre_sucursal'] ?? null);
+
+// Venta heredada sin sucursal: cae a la sucursal actual del vendedor.
+$pdo->exec('UPDATE venta SET idsucursal = NULL WHERE idventa = 9007');
+$pdo->exec('UPDATE usuarios SET idsucursal = 9001 WHERE idusuario = 7');
+verificar('venta con idsucursal NULL usa la sucursal actual del vendedor', 'TEST primera', $venta->getById(9007)['sucursal']['nombre_sucursal'] ?? null);
+
+vaciarTablas($pdo, ['pagoventa', 'detalleventa', 'venta', 'usuarios', 'sucursal', 'empresa']);
 terminarTests();
