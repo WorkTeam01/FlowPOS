@@ -27,6 +27,7 @@ bash.exe.stackdump
 !database/schema.sql
 !database/seed.sql
 !database/migrations/*.sql
+!database/migrations/legacy/*.sql
 
 # Imágenes subidas por usuarios — solo se versionan las imágenes por defecto
 public/uploads/productos/*
