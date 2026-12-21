@@ -71,7 +71,7 @@ $module_scripts = ['usuarios/perfil-usuario'];
                     <div class="card-body box-profile">
                         <div class="text-center">
                             <img class="profile-user-img img-fluid img-circle"
-                                src="<?= $URL . 'public/uploads/usuarios/' . (!empty($usuario['imagen']) && file_exists(__DIR__ . '/../../public/uploads/usuarios/' . $usuario['imagen']) ? htmlspecialchars($usuario['imagen']) : 'user_default.jpg'); ?>"
+                                src="<?= $URL . 'public/uploads/usuarios/' . (!empty($usuario['imagen']) && file_exists(__DIR__ . '/../../public/uploads/usuarios/' . $usuario['imagen']) ? e($usuario['imagen']) : 'user_default.jpg'); ?>"
                                 alt="Foto de perfil"
                                 style="width: 100px; height: 100px; object-fit: cover;">
                         </div>
@@ -137,7 +137,7 @@ $module_scripts = ['usuarios/perfil-usuario'];
                                             <div class="form-group">
                                                 <label>Imagen Actual</label><br>
                                                 <?php if (isset($usuario['imagen']) && !empty($usuario['imagen'])): ?>
-                                                    <img src="<?= $URL; ?>public/uploads/usuarios/<?= htmlspecialchars($usuario['imagen']); ?>"
+                                                    <img src="<?= $URL; ?>public/uploads/usuarios/<?= e($usuario['imagen']); ?>"
                                                         alt="Imagen de perfil" class="img-thumbnail" style="max-width: 150px; max-height: 150px;">
                                                 <?php else: ?>
                                                     <img src="<?= $URL; ?>public/uploads/usuarios/user_default.jpg"
@@ -188,7 +188,7 @@ $module_scripts = ['usuarios/perfil-usuario'];
                                         <label for="nueva_clave" class="col-sm-4 col-form-label">Nueva Contraseña <span class="text-danger">*</span></label>
                                         <div class="col-sm-8">
                                             <div class="input-group">
-                                                <input type="password" class="form-control" id="nueva_clave" name="nueva_clave" placeholder="Nueva Contraseña" autocomplete="off" required minlength="6">
+                                                <input type="password" class="form-control" id="nueva_clave" name="nueva_clave" placeholder="Nueva Contraseña" autocomplete="off" required minlength="<?= Usuario::CLAVE_MIN_LONGITUD ?>" data-clave-min="<?= Usuario::CLAVE_MIN_LONGITUD ?>">
                                                 <div class="input-group-append">
                                                     <button type="button" class="btn btn-outline-secondary password-toggle" data-target="#nueva_clave" aria-label="Mostrar contraseña" aria-pressed="false">
                                                         <i class="fas fa-eye"></i>
@@ -201,7 +201,7 @@ $module_scripts = ['usuarios/perfil-usuario'];
                                         <label for="confirmar_nueva_clave" class="col-sm-4 col-form-label">Confirmar Nueva Contraseña <span class="text-danger">*</span></label>
                                         <div class="col-sm-8">
                                             <div class="input-group">
-                                                <input type="password" class="form-control" id="confirmar_nueva_clave" name="confirmar_nueva_clave" placeholder="Confirmar Nueva Contraseña" autocomplete="off" required minlength="6">
+                                                <input type="password" class="form-control" id="confirmar_nueva_clave" name="confirmar_nueva_clave" placeholder="Confirmar Nueva Contraseña" autocomplete="off" required minlength="<?= Usuario::CLAVE_MIN_LONGITUD ?>" data-clave-min="<?= Usuario::CLAVE_MIN_LONGITUD ?>">
                                                 <div class="input-group-append">
                                                     <button type="button" class="btn btn-outline-secondary password-toggle" data-target="#confirmar_nueva_clave" aria-label="Mostrar contraseña" aria-pressed="false">
                                                         <i class="fas fa-eye"></i>

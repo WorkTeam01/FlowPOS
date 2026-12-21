@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../../services/AuthorizationService.php';
 require_once __DIR__ . '/../../models/Rol.php';
+require_once __DIR__ . '/../../models/Usuario.php';
 require_once __DIR__ . '/../layouts/session.php';
 
 $idusuario = $_SESSION['usuario_id'];
@@ -190,14 +191,15 @@ include_once '../layouts/header.php';
                                                 <span class="input-group-text"><i class="fas fa-lock"></i></span>
                                             </div>
                                             <input type="password" class="form-control" id="clave" name="clave"
-                                                placeholder="Ingrese la contraseña" autocomplete="off" required>
+                                                placeholder="Ingrese la contraseña" autocomplete="off" required
+                                                data-clave-min="<?= Usuario::CLAVE_MIN_LONGITUD ?>">
                                             <div class="input-group-append">
                                                 <button type="button" class="btn btn-outline-secondary password-toggle" data-target="#clave" aria-label="Mostrar contraseña" aria-pressed="false">
                                                     <i class="fas fa-eye"></i>
                                                 </button>
                                             </div>
                                         </div>
-                                        <small class="form-text text-muted">Mínimo 6 caracteres</small>
+                                        <small class="form-text text-muted">Mínimo <?= Usuario::CLAVE_MIN_LONGITUD ?> caracteres</small>
                                     </div>
                                 </div>
 
@@ -304,7 +306,7 @@ include_once '../layouts/header.php';
                                 <li class="list-group-item">
                                     <h6 class="mb-1"><i class="fas fa-key text-muted mr-2"></i>Recomendaciones para contraseñas</h6>
                                     <ul class="text-muted small mb-0 pl-3">
-                                        <li>Mínimo 6 caracteres de longitud</li>
+                                        <li>Mínimo <?= Usuario::CLAVE_MIN_LONGITUD ?> caracteres de longitud</li>
                                         <li>Combinar letras y números</li>
                                         <li>Incluir al menos una mayúscula</li>
                                         <li>Evitar información personal fácil de adivinar</li>

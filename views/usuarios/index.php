@@ -93,7 +93,7 @@ $usuarios = $controller->index();
                                         <td><?= e($usuario['correo']); ?></td>
                                         <td class="text-center">
                                             <?php if (isset($usuario['imagen'])): ?>
-                                                <img src="<?= $URL; ?>public/uploads/usuarios/<?= $usuario['imagen']; ?>" loading="lazy" alt="Foto de <?= e($usuario['nombre'] . ' ' . $usuario['apellidopaterno']); ?>" class="img-thumbnail" width="40">
+                                                <img src="<?= $URL; ?>public/uploads/usuarios/<?= e($usuario['imagen']); ?>" loading="lazy" alt="Foto de <?= e($usuario['nombre'] . ' ' . $usuario['apellidopaterno']); ?>" class="img-thumbnail" width="40">
                                             <?php else : ?>
                                                 <img src="<?= $URL; ?>public/uploads/usuarios/user_default.jpg" loading="lazy" alt="Foto por defecto" class="img-thumbnail" width="40">
                                             <?php endif; ?>

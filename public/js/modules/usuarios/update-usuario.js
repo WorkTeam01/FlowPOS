@@ -82,12 +82,13 @@ $(document).ready(function () {
                 return false;
             }
 
-            if (clave.length < 6) {
+            const claveMin = parseInt(document.getElementById('clave').dataset.claveMin, 10);
+            if (clave.length < claveMin) {
                 e.preventDefault();
                 Swal.fire({
                     icon: 'error',
                     title: 'Contraseña muy corta',
-                    text: 'La contraseña debe tener al menos 6 caracteres'
+                    text: 'La contraseña debe tener al menos ' + claveMin + ' caracteres'
                 });
                 return false;
             }

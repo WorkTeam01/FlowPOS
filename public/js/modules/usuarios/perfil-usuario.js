@@ -86,11 +86,12 @@ document.addEventListener('DOMContentLoaded', function () {
             return;
         }
 
-        if (nuevaClave.length < 6) {
+        const claveMin = parseInt($('#nueva_clave').data('clave-min'), 10);
+        if (nuevaClave.length < claveMin) {
             Swal.fire({
                 icon: 'error',
                 title: 'Error',
-                text: 'La contraseña debe tener al menos 6 caracteres'
+                text: 'La contraseña debe tener al menos ' + claveMin + ' caracteres'
             });
             return;
         }

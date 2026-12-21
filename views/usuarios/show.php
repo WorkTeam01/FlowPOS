@@ -78,7 +78,7 @@ $esAdmin = $authService->esAdministrador($usuario['idusuario']);
                             <div class="text-center position-relative mb-4">
                                 <?php if (!empty($usuario['imagen'])): ?>
                                     <img class="profile-user-img img-fluid img-circle"
-                                        src="<?= $URL; ?>public/uploads/usuarios/<?= htmlspecialchars($usuario['imagen']); ?>"
+                                        src="<?= $URL; ?>public/uploads/usuarios/<?= e($usuario['imagen']); ?>"
                                         alt="Imagen de perfil">
                                 <?php else: ?>
                                     <img class="profile-user-img img-fluid img-circle"

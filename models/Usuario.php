@@ -14,6 +14,13 @@ require_once __DIR__ . '/../config/conexion.php';
 class Usuario
 {
     /**
+     * Longitud mínima de una clave nueva. Es la única definición: controladores,
+     * vistas y scripts la leen de aquí. Las claves ya guardadas más cortas siguen
+     * sirviendo para iniciar sesión (el login no valida longitud en el servidor).
+     */
+    public const CLAVE_MIN_LONGITUD = 8;
+
+    /**
      * Conexión a la base de datos
      * @var PDO
      */
@@ -651,8 +658,8 @@ class Usuario
 
         // Validar contraseña si se está creando un nuevo usuario o si se proporcionó una nueva contraseña
         if ((!$es_actualizacion && isset($datos['clave'])) || (!empty($datos['clave']))) {
-            if (strlen($datos['clave']) < 6) {
-                $errores[] = 'La contraseña debe tener al menos 6 caracteres';
+            if (strlen($datos['clave']) < self::CLAVE_MIN_LONGITUD) {
+                $errores[] = 'La contraseña debe tener al menos ' . self::CLAVE_MIN_LONGITUD . ' caracteres';
             }
         }
 

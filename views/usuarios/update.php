@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../../controllers/usuarios/UsuarioController.php';
 require_once __DIR__ . '/../../services/AuthorizationService.php';
 require_once __DIR__ . '/../../models/Rol.php';
+require_once __DIR__ . '/../../models/Usuario.php';
 require_once __DIR__ . '/../layouts/session.php';
 
 $idusuario = $_SESSION['usuario_id'];
@@ -239,14 +240,15 @@ if (!$usuario) {
                                                 <span class="input-group-text"><i class="fas fa-lock"></i></span>
                                             </div>
                                             <input type="password" class="form-control" id="clave" name="clave"
-                                                placeholder="Dejar en blanco para mantener la actual" autocomplete="off">
+                                                placeholder="Dejar en blanco para mantener la actual" autocomplete="off"
+                                                data-clave-min="<?= Usuario::CLAVE_MIN_LONGITUD ?>">
                                             <div class="input-group-append">
                                                 <button type="button" class="btn btn-outline-secondary password-toggle" data-target="#clave" aria-label="Mostrar contraseña" aria-pressed="false">
                                                     <i class="fas fa-eye"></i>
                                                 </button>
                                             </div>
                                         </div>
-                                        <small class="form-text text-muted">Mínimo 6 caracteres. Debe contener letras y números.</small>
+                                        <small class="form-text text-muted">Mínimo <?= Usuario::CLAVE_MIN_LONGITUD ?> caracteres. Debe contener letras y números.</small>
                                     </div>
                                 </div>
 
@@ -300,7 +302,7 @@ if (!$usuario) {
                                     <div class="form-group">
                                         <label>Imagen Actual:</label><br>
                                         <?php if (isset($usuario['imagen']) && !empty($usuario['imagen'])): ?>
-                                            <img src="<?= $URL; ?>public/uploads/usuarios/<?= $usuario['imagen']; ?>"
+                                            <img src="<?= $URL; ?>public/uploads/usuarios/<?= e($usuario['imagen']); ?>"
                                                 alt="Imagen actual" class="img-thumbnail" style="max-width: 200px; max-height: 200px;">
                                         <?php else: ?>
                                             <img src="<?= $URL; ?>public/uploads/usuarios/user_default.jpg"
@@ -382,7 +384,7 @@ if (!$usuario) {
                                     <h6 class="mb-1"><i class="fas fa-key text-muted mr-2"></i>Cambio de contraseña</h6>
                                     <p class="text-muted small mb-1">Solo complete los campos de contraseña si desea cambiarla. Caso contrario, déjelos en blanco.</p>
                                     <ul class="text-muted small mb-0 pl-3">
-                                        <li>Mínimo 6 caracteres de longitud</li>
+                                        <li>Mínimo <?= Usuario::CLAVE_MIN_LONGITUD ?> caracteres de longitud</li>
                                         <li>Combinar letras y números</li>
                                         <li>Incluir al menos una mayúscula</li>
                                     </ul>

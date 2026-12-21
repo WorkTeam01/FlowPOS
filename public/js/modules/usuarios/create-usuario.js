@@ -49,12 +49,14 @@ $(document).ready(function () {
             return false;
         }
 
-        if (clave.length < 6) {
+        // El mínimo lo define el servidor (Usuario::CLAVE_MIN_LONGITUD) y llega en data-clave-min.
+        const claveMin = parseInt($('#clave').data('clave-min'), 10);
+        if (clave.length < claveMin) {
             e.preventDefault();
             Swal.fire({
                 icon: 'error',
                 title: 'Error',
-                text: 'La contraseña debe tener al menos 6 caracteres'
+                text: 'La contraseña debe tener al menos ' + claveMin + ' caracteres'
             });
             return false;
         }

@@ -140,8 +140,8 @@ class PerfilController
             return ['success' => false, 'message' => 'Las nuevas contraseñas no coinciden.'];
         }
 
-        if (strlen($nueva_clave) < 6) {
-            return ['success' => false, 'message' => 'La nueva contraseña debe tener al menos 6 caracteres.'];
+        if (strlen($nueva_clave) < Usuario::CLAVE_MIN_LONGITUD) {
+            return ['success' => false, 'message' => 'La nueva contraseña debe tener al menos ' . Usuario::CLAVE_MIN_LONGITUD . ' caracteres.'];
         }
 
         // Verificar la contraseña actual

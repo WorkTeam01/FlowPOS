@@ -321,8 +321,8 @@ class UsuarioController
             if ($clave !== $confirmar_clave) {
                 return ['success' => false, 'message' => 'Las contraseñas no coinciden', 'icon' => 'error', 'redirect' => "update.php?id=$id"];
             }
-            if (strlen($clave) < 6) {
-                return ['success' => false, 'message' => 'La contraseña debe tener al menos 6 caracteres', 'icon' => 'error', 'redirect' => "update.php?id=$id"];
+            if (strlen($clave) < Usuario::CLAVE_MIN_LONGITUD) {
+                return ['success' => false, 'message' => 'La contraseña debe tener al menos ' . Usuario::CLAVE_MIN_LONGITUD . ' caracteres', 'icon' => 'error', 'redirect' => "update.php?id=$id"];
             }
         }
 
