@@ -25,13 +25,7 @@ $roles = $controller->index();
 $estadisticas = $controller->getEstadisticas();
 $admins_activos = $controller->contarAdminsActivos();
 
-// Whitelist de dashboards disponibles (mismos archivos reales en views/dashboard/).
-$dashboards_disponibles = [
-    'dashboard.php' => 'Dashboard Administrador',
-    'dashboard_supervisor.php' => 'Dashboard Supervisor',
-    'dashboard_vendedor.php' => 'Dashboard Vendedor',
-    'dashboard_general.php' => 'Dashboard General',
-];
+$dashboards_disponibles = Rol::DASHBOARD_ETIQUETAS;
 ?>
 
 <!-- Content Header (Page header) -->

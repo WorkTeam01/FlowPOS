@@ -19,14 +19,7 @@ $idusuariosesion = $currentUser['id'];
 $rolModelo = new Rol();
 $dashboardArchivo = $rolModelo->getDashboardDeUsuario($idusuariosesion);
 
-// Whitelist de dashboards válidos -> archivo físico en views/dashboard/
-$dashboardsDisponibles = [
-    'dashboard.php' => 'views/dashboard/dashboard.php',
-    'dashboard_vendedor.php' => 'views/dashboard/dashboard_vendedor.php',
-    'dashboard_supervisor.php' => 'views/dashboard/dashboard_supervisor.php',
-    'dashboard_general.php' => 'views/dashboard/dashboard_general.php',
-];
-$dashboardInclude = $dashboardsDisponibles[$dashboardArchivo] ?? 'views/dashboard/dashboard_general.php';
+$dashboardInclude = Rol::DASHBOARDS[$dashboardArchivo] ?? 'views/dashboard/dashboard_general.php';
 
 // Ninguno de los 4 dashboards usa DataTables; Select2 solo lo usan los de
 // administrador, vendedor y supervisor (dashboard_general no tiene JS propio).

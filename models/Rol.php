@@ -13,6 +13,25 @@ require_once __DIR__ . '/../config/conexion.php';
 class Rol
 {
     /**
+     * Dashboards asignables a un rol: valor guardado en rol.dashboard => vista
+     * que index.php incluye. Única fuente: validarDatos(), index.php y la vista de roles.
+     */
+    public const DASHBOARDS = [
+        'dashboard.php' => 'views/dashboard/dashboard.php',
+        'dashboard_supervisor.php' => 'views/dashboard/dashboard_supervisor.php',
+        'dashboard_vendedor.php' => 'views/dashboard/dashboard_vendedor.php',
+        'dashboard_general.php' => 'views/dashboard/dashboard_general.php',
+    ];
+
+    /** Etiqueta visible de cada clave de DASHBOARDS (mismas claves). */
+    public const DASHBOARD_ETIQUETAS = [
+        'dashboard.php' => 'Dashboard Administrador',
+        'dashboard_supervisor.php' => 'Dashboard Supervisor',
+        'dashboard_vendedor.php' => 'Dashboard Vendedor',
+        'dashboard_general.php' => 'Dashboard General',
+    ];
+
+    /**
      * Conexión a la base de datos
      * @var PDO
      */
@@ -281,6 +300,8 @@ class Rol
 
         if (empty($datos['dashboard'])) {
             $errores[] = 'El dashboard del rol es obligatorio';
+        } elseif (!is_string($datos['dashboard']) || !isset(self::DASHBOARDS[$datos['dashboard']])) {
+            $errores[] = 'El dashboard seleccionado no es válido';
         }
 
         return $errores;
