@@ -9,6 +9,7 @@
  */
 
 require_once __DIR__ . '/../config/conexion.php';
+require_once __DIR__ . '/../services/RangoFechas.php';
 
 class Compra
 {
@@ -78,15 +79,21 @@ class Compra
      * 
      * @return array Lista de compras
      */
-    public function getAll()
+    /**
+     * @param string|null $desde Fecha Y-m-d inicial (incluida); null = sin límite
+     * @param string|null $hasta Fecha Y-m-d final (incluida); null = sin límite
+     */
+    public function getAll($desde = null, $hasta = null)
     {
         try {
+            [$filtro, $params] = RangoFechas::condicionSql('c', 'estado', 'fechacompra', $desde, $hasta);
             $query = "SELECT c.*, u.nombre as usuario_nombre 
                       FROM {$this->tabla} c
                       JOIN usuarios u ON c.idusuario = u.idusuario
+                      WHERE 1 = 1{$filtro}
                       ORDER BY c.idcompra DESC";
             $stmt = $this->conexion->prepare($query);
-            $stmt->execute();
+            $stmt->execute($params);
             return $stmt->fetchAll(PDO::FETCH_ASSOC);
         } catch (PDOException $e) {
             $this->lastError = $e->getMessage();
@@ -422,16 +429,20 @@ class Compra
      * @param int $idUsuario ID del usuario
      * @return array Lista de compras del usuario
      */
-    public function getPorUsuario($idUsuario)
+    public function getPorUsuario($idUsuario, $desde = null, $hasta = null)
     {
         try {
+            [$filtro, $params] = RangoFechas::condicionSql('c', 'estado', 'fechacompra', $desde, $hasta);
             $query = "SELECT c.*, u.nombre as usuario_nombre 
                       FROM {$this->tabla} c
                       JOIN usuarios u ON c.idusuario = u.idusuario
-                      WHERE c.idusuario = :idUsuario
+                      WHERE c.idusuario = :idUsuario{$filtro}
                       ORDER BY c.fechacompra DESC";
             $stmt = $this->conexion->prepare($query);
-            $stmt->bindParam(':idUsuario', $idUsuario, PDO::PARAM_INT);
+            $stmt->bindValue(':idUsuario', $idUsuario, PDO::PARAM_INT);
+            foreach ($params as $nombre => $valor) {
+                $stmt->bindValue($nombre, $valor);
+            }
             $stmt->execute();
             return $stmt->fetchAll(PDO::FETCH_ASSOC);
         } catch (PDOException $e) {

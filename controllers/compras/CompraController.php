@@ -30,15 +30,15 @@ class CompraController
      * Muestra la lista de compras
      *
      * @param int|null $idusuario Si se indica, limita el listado a las compras de ese usuario
+     * @param array $rango Rango de RangoFechas::resolver()
      */
-    public function index($idusuario = null)
+    public function index($idusuario = null, array $rango = ['desde' => null, 'hasta' => null])
     {
         if ($idusuario !== null) {
-            return $this->modelo->getPorUsuario($idusuario);
+            return $this->modelo->getPorUsuario($idusuario, $rango['desde'], $rango['hasta']);
         }
 
-        // Obtener todas las compras
-        return $this->modelo->getAll();
+        return $this->modelo->getAll($rango['desde'], $rango['hasta']);
     }
 
     /**

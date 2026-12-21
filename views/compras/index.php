@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../../controllers/compras/CompraController.php';
 require_once __DIR__ . '/../../services/AuthorizationService.php';
+require_once __DIR__ . '/../../services/RangoFechas.php';
 require_once __DIR__ . '/../layouts/session.php';
 
 $idusuario = $_SESSION['usuario_id'] ?? '';
@@ -23,7 +24,8 @@ include_once '../layouts/header.php';
 $esAdmin = $authService->esAdministrador($idusuario);
 
 $controller = new CompraController();
-$compras = $controller->index($esAdmin ? null : $idusuario);
+$rango = RangoFechas::resolver($_GET);
+$compras = $controller->index($esAdmin ? null : $idusuario, $rango);
 $estadisticas = $controller->getEstadisticas($esAdmin ? null : $idusuario);
 ?>
 
@@ -107,6 +109,15 @@ $estadisticas = $controller->getEstadisticas($esAdmin ? null : $idusuario);
                     </div>
                     <!-- /.card-header -->
                     <div class="card-body">
+                        <form method="get" class="form-inline mb-3" id="formRango">
+                            <label for="rangoDesde" class="mr-2">Desde</label>
+                            <input type="date" id="rangoDesde" name="desde" class="form-control form-control-sm mr-3" value="<?= e($rango['desde'] ?? ''); ?>" required>
+                            <label for="rangoHasta" class="mr-2">Hasta</label>
+                            <input type="date" id="rangoHasta" name="hasta" class="form-control form-control-sm mr-3" value="<?= e($rango['hasta'] ?? ''); ?>" required>
+                            <button type="submit" class="btn btn-primary btn-sm mr-2"><i class="fas fa-filter"></i> Filtrar</button>
+                            <a href="?todo=1" class="btn btn-outline-secondary btn-sm">Ver todo</a>
+                            <span class="ml-3 text-muted"><?= e(RangoFechas::descripcion($rango)); ?></span>
+                        </form>
                         <table id="tablaCompras" class="table table-sm table-bordered table-hover table-striped">
                             <thead>
                                 <tr>
