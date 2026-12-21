@@ -29,8 +29,9 @@ function loadEnv($path)
 
     $lines = file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
     foreach ($lines as $line) {
-        // Ignorar comentarios
-        if (strpos(trim($line), '#') === 0) {
+        // Ignora comentarios, líneas en blanco y líneas sin '=' en vez de abortar
+        $linea = trim($line);
+        if ($linea === '' || strpos($linea, '#') === 0 || strpos($linea, '=') === false) {
             continue;
         }
 
@@ -90,5 +91,16 @@ function env($key, $default = null)
 try {
     loadEnv(__DIR__ . '/../.env');
 } catch (Exception $e) {
+    // En CLI el die() sale con código 0 y los tests/CI darían falso verde sin .env.
+    if (PHP_SAPI === 'cli') {
+        fwrite(STDERR, 'Error al cargar el archivo .env: ' . $e->getMessage() . "\n");
+        exit(1);
+    }
     die('Error al cargar el archivo .env: ' . $e->getMessage());
 }
+
+// DEBUG=true muestra los errores en pantalla (solo desarrollo); cualquier otro
+// valor, o su ausencia, los oculta. En ambos casos se registran en el log.
+error_reporting(E_ALL);
+ini_set('log_errors', '1');
+ini_set('display_errors', env('DEBUG') === true ? '1' : '0');

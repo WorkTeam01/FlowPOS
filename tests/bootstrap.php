@@ -1,40 +1,29 @@
 <?php
 
 /**
- * Arranque común de los tests: apunta la app a `flowpos_test` (nunca a `flowpos`),
- * clona la estructura de la BD real la primera vez y expone helpers mínimos.
+ * Arranque común de los tests: apunta la app a `flowpos_test` (nunca a `flowpos`).
+ * La BD la crea `php tests/run.php` desde database/schema.sql; aquí solo se comprueba que exista.
  */
 
 const BD_TEST = 'flowpos_test';
 
 require_once __DIR__ . '/../config/env.php';
 
-$host = env('DB_HOST');
-$user = env('DB_USER');
-$pass = env('DB_PASS');
-$bdReal = env('DB_NAME');
-
-if ($bdReal === BD_TEST) {
-    fwrite(STDERR, "DB_NAME ya apunta a la BD de pruebas; el .env debe apuntar a la real para clonar.\n");
+if (env('DB_NAME') === BD_TEST) {
+    fwrite(STDERR, "DB_NAME ya apunta a la BD de pruebas; el .env debe apuntar a la real.\n");
     exit(2);
 }
 
-$opts = [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC];
-$admin = new PDO("mysql:host=$host;charset=utf8mb4", $user, $pass, $opts);
-
+$admin = new PDO('mysql:host=' . env('DB_HOST') . ';charset=utf8mb4', env('DB_USER'), env('DB_PASS'), [
+    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+]);
 $existe = $admin->query("SELECT COUNT(*) FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = '" . BD_TEST . "'")
     ->fetchColumn();
+unset($admin);
 if (!$existe) {
-    $admin->exec('CREATE DATABASE `' . BD_TEST . '` CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci');
-    $admin->exec('SET FOREIGN_KEY_CHECKS = 0');
-    foreach ($admin->query("SHOW FULL TABLES FROM `$bdReal` WHERE Table_type = 'BASE TABLE'")->fetchAll(PDO::FETCH_NUM) as $t) {
-        $ddl = $admin->query("SHOW CREATE TABLE `$bdReal`.`{$t[0]}`")->fetch(PDO::FETCH_NUM)[1];
-        $admin->exec('USE `' . BD_TEST . '`');
-        $admin->exec($ddl);
-    }
-    $admin->exec('SET FOREIGN_KEY_CHECKS = 1');
+    fwrite(STDERR, BD_TEST . " no existe: ejecuta `php tests/run.php` para crearla desde database/schema.sql.\n");
+    exit(2);
 }
-unset($admin, $pass);
 
 // env() lee getenv() en cada llamada, así que el cambio llega a Conexion.
 putenv('DB_NAME=' . BD_TEST);

@@ -1,8 +1,9 @@
 <?php
 
 /**
- * Todo endpoint de escritura de controllers/ debe declarar su guard (CSRF o
- * requireAjaxEndpoint); un script nuevo sin él falla aquí. Estático: no toca la BD.
+ * Todo endpoint de escritura de controllers/ debe declarar su guard CSRF y su
+ * control de permiso (requireAjaxEndpoint con permiso o null, tienePermisoNombre
+ * o esAdministrador); un script nuevo sin ellos falla aquí. Estático: no toca la BD.
  *
  *   php tests/GuardEndpointsTest.php
  */
@@ -19,6 +20,7 @@ function verificar($nombre, $esperado, $real)
 $GLOBALS['fallos'] = [];
 $raiz = dirname(__DIR__) . '/controllers';
 $sinGuard = [];
+$sinPermiso = [];
 $revisados = 0;
 
 foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($raiz, FilesystemIterator::SKIP_DOTS)) as $archivo) {
@@ -38,11 +40,22 @@ foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($raiz, Fil
     if (!preg_match('/\b(requireAjaxEndpoint|requireCSRF|verifyCSRFToken)\s*\(/', $codigo)) {
         $sinGuard[] = substr($archivo->getPathname(), strlen($raiz) + 1);
     }
+    // requireAjaxEndpoint() sin argumentos no exige permiso: debe llevar el módulo o null (administrador).
+    if (!preg_match('/\brequireAjaxEndpoint\s*\(\s*(null\b|[\'"])/', $codigo) && !preg_match('/\b(tienePermisoNombre|esAdministrador)\s*\(/', $codigo)) {
+        $sinPermiso[] = substr($archivo->getPathname(), strlen($raiz) + 1);
+    }
 }
 
 verificar('hay endpoints que revisar', true, $revisados > 20);
 sort($sinGuard);
 // El CSRF del login lo exige AuthController, que login.php invoca.
 verificar('endpoints de escritura sin guard CSRF', [], array_values(array_diff($sinGuard, ['auth/login.php'])));
+
+sort($sinPermiso);
+// Sin control de permiso por diseño:
+// - auth/login.php y auth/logout.php: actúan sobre la propia sesión; la autenticación la hace AuthController.
+// - usuarios/ajax_cambiar_clave_perfil.php: solo cambia la clave del usuario autenticado (id de la sesión).
+$sinPermisoPorDiseno = ['auth/login.php', 'auth/logout.php', 'usuarios/ajax_cambiar_clave_perfil.php'];
+verificar('endpoints de escritura sin control de permiso', [], array_values(array_diff($sinPermiso, $sinPermisoPorDiseno)));
 
 exit($GLOBALS['fallos'] ? 1 : 0);

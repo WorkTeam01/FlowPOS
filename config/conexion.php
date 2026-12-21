@@ -55,8 +55,9 @@ class Conexion
                 throw new Exception("Faltan parámetros de configuración de la base de datos");
             }
 
-            // Usar utf8 en lugar de utf8mb4 para evitar problemas de compatibilidad
-            $dsn = "mysql:host={$db_config['host']};dbname={$db_config['name']};charset=utf8";
+            // utf8mb4 por defecto: el utf8 de MariaDB solo admite 3 bytes y rechaza emoji
+            $charset = !empty($db_config['charset']) ? $db_config['charset'] : 'utf8mb4';
+            $dsn = "mysql:host={$db_config['host']};dbname={$db_config['name']};charset={$charset}";
 
             $options = [
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
@@ -81,10 +82,10 @@ class Conexion
             }
         } catch (Exception $e) {
             error_log("Error de configuración: " . $e->getMessage());
-            die("Error de configuración. Revise el registro de errores del servidor.");
+            self::terminarConError("Error de configuración. Revise el registro de errores del servidor.");
         } catch (PDOException $e) {
             error_log("Error de conexión a la base de datos: " . $e->getMessage());
-            die("Error de conexión a la base de datos. Revise el registro de errores del servidor.");
+            self::terminarConError("Error de conexión a la base de datos. Revise el registro de errores del servidor.");
         }
     }
 
@@ -109,6 +110,16 @@ class Conexion
     public function getConnection()
     {
         return $this->connection;
+    }
+
+    /** En CLI sale con código 1 (die() daría 0 y los tests/CI verían un falso verde). */
+    private static function terminarConError($mensaje)
+    {
+        if (PHP_SAPI === 'cli') {
+            fwrite(STDERR, $mensaje . "\n");
+            exit(1);
+        }
+        die($mensaje);
     }
 
     /**
