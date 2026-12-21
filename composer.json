@@ -1,0 +1,17 @@
+{
+  "name": "jandrescodes/flowpos",
+  "description": "Sistema de punto de venta (ventas, compras e inventario) en PHP y MariaDB.",
+  "type": "project",
+  "license": "MIT",
+  "require": {
+    "php": ">=8.2"
+  },
+  "require-dev": {
+    "phpstan/phpstan": "2.4.0",
+    "php-parallel-lint/php-parallel-lint": "1.4.0"
+  },
+  "scripts": {
+    "test": "php tests/run.php",
+    "lint": "parallel-lint config controllers models services views tests index.php"
+  }
+}

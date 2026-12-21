@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Tests (PHP ${{ matrix.php }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ["8.2", "8.3"]
+
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          # Contraseña efímera del servicio de CI; el contenedor se destruye al terminar el job.
+          MARIADB_ROOT_PASSWORD: ci_password_efimera
+          MARIADB_DATABASE: flowpos
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, pdo_mysql, gd, fileinfo
+          tools: composer:v2
+          coverage: none
+
+      - name: Validar composer.json
+        run: composer validate --strict
+
+      - name: Instalar dependencias
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      # El .env real nunca se versiona: CI lo genera desde .env.example.
+      - name: Crear .env
+        run: |
+          cp .env.example .env
+          sed -i \
+            -e 's/^DB_HOST=.*/DB_HOST=127.0.0.1/' \
+            -e 's/^DB_NAME=.*/DB_NAME=flowpos/' \
+            -e 's/^DB_USER=.*/DB_USER=root/' \
+            -e 's/^DB_PASS=.*/DB_PASS=ci_password_efimera/' \
+            .env
+
+      # run.php recrea flowpos_test desde database/schema.sql.
+      - name: Tests, escape, lint y PHPStan
+        run: php tests/run.php
