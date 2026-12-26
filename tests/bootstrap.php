@@ -7,6 +7,15 @@
 
 const BD_TEST = 'flowpos_test';
 
+// Una deprecación hace fallar el test (run.php detecta la línea FALLA); las silenciadas con @ se respetan.
+set_error_handler(function ($nivel, $mensaje, $archivo, $linea) {
+    if (error_reporting() & $nivel) {
+        fwrite(STDERR, "FALLA deprecación: $mensaje en $archivo:$linea\n");
+    }
+
+    return true;
+}, E_DEPRECATED | E_USER_DEPRECATED);
+
 require_once __DIR__ . '/../config/env.php';
 
 if (env('DB_NAME') === BD_TEST) {
