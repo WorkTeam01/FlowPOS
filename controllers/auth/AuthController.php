@@ -9,6 +9,9 @@
  */
 class AuthController
 {
+    /** Hash sin clave conocida, con el mismo coste que Usuario::CLAVE_COSTO. */
+    private const HASH_DESCARTABLE = '$2y$12$K/YUF/QitT4EGMdZzGUnmeGUtDn7zA5yaz.XhnuPCed2AahovC1.2';
+
     /**
      * Modelo de Usuario
      * @var Usuario
@@ -150,6 +153,11 @@ class AuthController
                 // Rate limiting: registrar éxito (resetea implícitamente el conteo por ventana)
                 $rateLimiter->registrarExito($identificadorNormalizado, $ip);
 
+                // Solo aquí se conoce la clave en claro para renovar un hash antiguo
+                if (Usuario::claveDesactualizada($usuario['clave'])) {
+                    $this->modelo->actualizarClave((int) $usuario['idusuario'], $clave);
+                }
+
                 // Iniciar sesión
                 if (!$this->iniciarSesion($usuario)) {
                     $_SESSION['mensaje'] = 'No se pudo iniciar su sesión. Intente nuevamente.';
@@ -183,7 +191,7 @@ class AuthController
      */
     private function igualarTiempoDeVerificacion($clave)
     {
-        password_verify($clave, '$2y$10$W8WVwHKHxlor0GZj6KhDouW/m6OBInh99FlwRdzcKbjyB8fegWk8q');
+        password_verify($clave, self::HASH_DESCARTABLE);
     }
 
     /**

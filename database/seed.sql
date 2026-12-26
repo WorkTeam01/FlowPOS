@@ -31,11 +31,11 @@ INSERT INTO categoria (nombre) VALUES
 ('Herramientas');
 
 -- ─── Usuarios ───────────────────────────────────────────────────────────────
--- Hash generado con: password_hash('admin123', PASSWORD_DEFAULT)
+-- Hash generado con: password_hash('admin123', PASSWORD_BCRYPT, ['cost' => 12])
 INSERT INTO usuarios (nombre, apellidopaterno, apellidomaterno, tipodocumento, numdocumento, direccion, telefono, correo, idrol, clave, idsucursal) VALUES
-('Admin',   'Sistema', NULL,     'CI', '00000001', 'Oficina Central', '70000001', 'admin@demo.com',      1, '$2y$10$vvu6YNNSLFNljDT.JMn.ee2x.RErV0P7OnnoKtAeif8MF1H6abU8W', 1),
-('Carlos',  'Pérez',   'Ruiz',   'CI', '10000001', 'Zona Sur',        '70000002', 'supervisor@demo.com', 2, '$2y$10$vvu6YNNSLFNljDT.JMn.ee2x.RErV0P7OnnoKtAeif8MF1H6abU8W', 1),
-('María',   'López',   'Vargas', 'CI', '10000002', 'Zona Norte',      '70000003', 'vendedor@demo.com',   3, '$2y$10$vvu6YNNSLFNljDT.JMn.ee2x.RErV0P7OnnoKtAeif8MF1H6abU8W', 2);
+('Admin',   'Sistema', NULL,     'CI', '00000001', 'Oficina Central', '70000001', 'admin@demo.com',      1, '$2y$12$5wcNfHyKS/3aZeGu2vjQSOMVlaGZ9gGQA8Y1DAyuvsXgemKu25oX.', 1),
+('Carlos',  'Pérez',   'Ruiz',   'CI', '10000001', 'Zona Sur',        '70000002', 'supervisor@demo.com', 2, '$2y$12$5wcNfHyKS/3aZeGu2vjQSOMVlaGZ9gGQA8Y1DAyuvsXgemKu25oX.', 1),
+('María',   'López',   'Vargas', 'CI', '10000002', 'Zona Norte',      '70000003', 'vendedor@demo.com',   3, '$2y$12$5wcNfHyKS/3aZeGu2vjQSOMVlaGZ9gGQA8Y1DAyuvsXgemKu25oX.', 2);
 
 -- ─── Clientes ────────────────────────────────────────────────────────────────
 INSERT INTO cliente (nombres, apellidopaterno, apellidomaterno, tipodocumento, numdocumento, genero, direccion, celular, email) VALUES

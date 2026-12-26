@@ -21,6 +21,12 @@ class Usuario
     public const CLAVE_MIN_LONGITUD = 8;
 
     /**
+     * Coste de bcrypt fijo: el valor por defecto cambia entre versiones de PHP y el
+     * hash descartable del login debe costar lo mismo que los reales.
+     */
+    public const CLAVE_COSTO = 12;
+
+    /**
      * Conexión a la base de datos
      * @var PDO
      */
@@ -130,7 +136,7 @@ class Usuario
     {
         try {
             // Encriptar la contraseña
-            $clave_hash = password_hash($datos['clave'], PASSWORD_DEFAULT);
+            $clave_hash = self::hashearClave($datos['clave']);
 
             $query = "INSERT INTO {$this->tabla} (nombre, apellidopaterno, apellidomaterno, tipodocumento, numdocumento,
                       direccion, telefono, correo, idrol, clave, imagen, idsucursal, estado)
@@ -273,6 +279,18 @@ class Usuario
         }
     }
 
+    /** Hash de una clave con el algoritmo y coste vigentes. */
+    public static function hashearClave($clave): string
+    {
+        return password_hash($clave, PASSWORD_BCRYPT, ['cost' => self::CLAVE_COSTO]);
+    }
+
+    /** Indica si un hash guardado quedó con un algoritmo o coste anterior. */
+    public static function claveDesactualizada(string $hash): bool
+    {
+        return password_needs_rehash($hash, PASSWORD_BCRYPT, ['cost' => self::CLAVE_COSTO]);
+    }
+
     /**
      * Actualiza la contraseña de un usuario
      * 
@@ -284,7 +302,7 @@ class Usuario
     {
         try {
             // Encriptar la nueva contraseña
-            $clave_hash = password_hash($clave, PASSWORD_DEFAULT);
+            $clave_hash = self::hashearClave($clave);
 
             $query = "UPDATE {$this->tabla} SET clave = :clave WHERE idusuario = :id";
             $stmt = $this->conexion->prepare($query);
