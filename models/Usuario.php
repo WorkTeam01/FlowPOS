@@ -517,6 +517,32 @@ class Usuario
     }
 
     /**
+     * Tras un fallo contra un hash de coste menor, gasta el trabajo de bcrypt que
+     * falta para igualar CLAVE_COSTO; sin esto la cuenta responde antes que un
+     * usuario inexistente y se delata. Cada coste duplica al anterior, así que
+     * sumar los costes desde el guardado hasta CLAVE_COSTO - 1 completa la diferencia.
+     *
+     * El coste de bcrypt no depende de la clave, así que se hashea un relleno.
+     *
+     * @param int $id ID del usuario
+     */
+    public function completarTiempoDeVerificacion($id): void
+    {
+        try {
+            $stmt = $this->conexion->prepare("SELECT clave FROM {$this->tabla} WHERE idusuario = :id");
+            $stmt->bindParam(':id', $id, PDO::PARAM_INT);
+            $stmt->execute();
+            $costo = password_get_info((string) $stmt->fetchColumn())['options']['cost'] ?? null;
+
+            for ($i = $costo ?? self::CLAVE_COSTO; $i < self::CLAVE_COSTO; $i++) {
+                password_hash('relleno', PASSWORD_BCRYPT, ['cost' => $i]);
+            }
+        } catch (PDOException $e) {
+            $this->lastError = $e->getMessage();
+        }
+    }
+
+    /**
      * Verifica las credenciales de un usuario por correo electrónico
      * 
      * @param string $correo Correo electrónico del usuario

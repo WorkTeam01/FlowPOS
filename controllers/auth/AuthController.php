@@ -91,6 +91,16 @@ class AuthController
                 exit;
             }
 
+            // bcrypt no admite bytes nulos (trunca al verificar y lanza al hashear):
+            // se rechaza igual para cualquier cuenta y cuenta como fallo
+            if (str_contains($clave, "\0")) {
+                $rateLimiter->registrarFallo($identificadorNormalizado, $ip);
+                $_SESSION['mensaje'] = 'Credenciales incorrectas';
+                $_SESSION['icono'] = 'error';
+                header('Location: ' . getSafeRedirectBack($URL));
+                exit;
+            }
+
             // Determinar si el identificador es un correo o un número de documento
             $isEmail = filter_var($identifier, FILTER_VALIDATE_EMAIL);
 
@@ -134,6 +144,9 @@ class AuthController
                 // Solo quien conoce la clave aprende que la cuenta está desactivada;
                 // si no, la respuesta es idéntica a la de un usuario inexistente
                 $claveValida = $this->modelo->verificarClaveUsuario($usuario_id, $clave);
+                if (!$claveValida) {
+                    $this->modelo->completarTiempoDeVerificacion($usuario_id);
+                }
                 $_SESSION['mensaje'] = $claveValida
                     ? 'Su cuenta está desactivada. Contacte al administrador.'
                     : 'Credenciales incorrectas';
@@ -172,6 +185,7 @@ class AuthController
                 header('Location: ../../');
             } else {
                 $rateLimiter->registrarFallo($identificadorNormalizado, $ip);
+                $this->modelo->completarTiempoDeVerificacion($usuario_id);
                 $_SESSION['mensaje'] = 'Credenciales incorrectas';
                 $_SESSION['icono'] = 'error';
                 header('Location: ' . getSafeRedirectBack($URL));

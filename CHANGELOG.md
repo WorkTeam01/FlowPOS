@@ -22,7 +22,7 @@ y el versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Security
 
-- **Coste de bcrypt fijo en 12** (`Usuario::CLAVE_COSTO`), incluido el hash descartable del login, para que PHP 8.4 no permita distinguir cuentas existentes por el tiempo de respuesta. Los hashes antiguos se renuevan al iniciar sesión.
+- **Coste de bcrypt fijo en 12** (`Usuario::CLAVE_COSTO`), incluido el hash descartable del login, para que PHP 8.4 no permita distinguir cuentas existentes por el tiempo de respuesta. Los hashes antiguos se renuevan al iniciar sesión y, mientras tanto, un intento fallido contra ellos tarda lo mismo que contra una cuenta inexistente.
 - La actualización de TCPDF incorpora las correcciones de CVE-2024-51058, CVE-2024-56519, CVE-2024-56521, CVE-2024-56522 y CVE-2024-56527.
 
 ## [1.4.0] - 2026-12-21
