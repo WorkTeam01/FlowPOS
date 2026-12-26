@@ -24,7 +24,7 @@ El proyecto sigue versionado semántico (`MAJOR.MINOR.PATCH`). El registro de ca
 
 ## Entorno local
 
-Este proyecto usa PHP + MariaDB sin build step; Composer solo instala herramientas de desarrollo (`composer install`).
+Este proyecto usa PHP + MariaDB sin build step; Composer solo instala herramientas de desarrollo (`composer install`). Requiere PHP 8.3+ con las extensiones listadas en el `README.md`; el CI prueba 8.3 y 8.4.
 
 Pasos recomendados:
 
@@ -45,7 +45,7 @@ El `.htaccess` de la raíz bloquea `.env`, `.env.example`, los `*.md`/`*.sql`, `
 
 Luego abre `http://localhost/FlowPOS/`.
 
-Pruebas y análisis estático (ver la sección "Pruebas y análisis estático" del `README.md`): `php tests/run.php` recrea `flowpos_test` y corre los tests, el guard de escape, el lint y PHPStan (`vendor/bin/phpstan analyse`); el CI ejecuta lo mismo. Si un cambio reduce los hallazgos del baseline, regenéralo (`--generate-baseline phpstan-baseline.neon`); no lo amplíes para tapar código nuevo.
+Pruebas y análisis estático (ver la sección "Pruebas y análisis estático" del `README.md`): `php tests/run.php` recrea `flowpos_test` y corre los tests, el guard de escape, el lint y PHPStan (`vendor/bin/phpstan analyse`); el CI ejecuta lo mismo. Una deprecación de PHP hace fallar el test que la provoca. Si un cambio reduce los hallazgos del baseline, regenéralo (`--generate-baseline phpstan-baseline.neon`); no lo amplíes para tapar código nuevo.
 
 ## Alcance de contribuciones
 

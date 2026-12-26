@@ -6,7 +6,7 @@ Este archivo proporciona orientación a Claude Code (claude.ai/code) cuando trab
 
 Es una aplicación web PHP/MariaDB que corre sobre XAMPP (Apache + MariaDB). No tiene paso de compilación — las dependencias de ejecución están incluidas en `libs/` (TCPDF) y `public/` (AdminLTE, Bootstrap, jQuery, etc.). Composer se usa solo para herramientas de desarrollo (`require-dev`: PHPStan y parallel-lint; `composer install` genera `vendor/`, ignorado por git y bloqueado por `.htaccess`).
 
-**Stack:** PHP 8.2+, MariaDB/MySQL, Apache con mod_rewrite, JavaScript vanilla (ES6+), Bootstrap 4 / AdminLTE 3.
+**Stack:** PHP 8.3+, MariaDB/MySQL, Apache con mod_rewrite, JavaScript vanilla (ES6+), Bootstrap 4 / AdminLTE 3.
 
 ## Ejecutar la Aplicación
 
@@ -47,7 +47,7 @@ Ajustar los valores en `.env` — `config/env.php` lo carga automáticamente:
 
 ```
 APP_NAME=FlowPOS
-APP_VERSION=1.4.0
+APP_VERSION=1.5.0
 APP_CURRENCY=Bs
 DB_HOST=localhost
 DB_NAME=flowpos
@@ -135,7 +135,7 @@ Todo endpoint de escritura bajo `controllers/*/` que reciba `POST` debe invocar 
 - **Conteos por fila en listados**: los `getAll()` de `Categoria`, `Empresa`, `Sucursal` y `Rol` traen `total_productos`/`total_sucursales`/`total_usuarios` con una subconsulta; no llamar `contar*()` dentro de un `foreach` (N+1). Los `contar*()` quedan para validaciones puntuales.
 - **Estadísticas con `JOIN pagoventa`**: una venta con pago mixto tiene varias filas de pago; todo `COUNT` sobre ese `JOIN` debe ser `COUNT(DISTINCT v.idventa)`.
 - **Stock atómico**: `Venta::actualizarStockProducto()` descuenta con `UPDATE … WHERE stock >= :minimo` y comprueba `rowCount()`; si no alcanza lanza "Stock insuficiente para completar la venta" y `crear()` revierte la transacción. No volver a confiar en el `CHECK` de la BD ni en un `SELECT` previo (condición de carrera). `VentaController::validarReferencias()` suma las líneas del mismo producto.
-- **Tests**: `php tests/run.php` corre cada `tests/*Test.php` en su propio proceso, luego `scripts/check-escape.php`, el lint y PHPStan (de `vendor/bin/`, o `tools/phpstan.phar` si no hay `vendor/`), y sale con 1 si algo falla; un test que no imprime ningún `OK` o imprime `FALLA` también cuenta como fallo, y sin `.env` la carga termina con código 1 (antes `die()` daba un falso verde); es el comando de verificación del proyecto (la configuración local `.baton.conf` está en `.gitignore`). `tests/bootstrap.php` apunta la app a `flowpos_test` (`run.php` la borra y la recrea desde `database/schema.sql` en cada corrida, nunca clona `flowpos`; un test suelto exige que `run.php` ya la haya creado y aborta si la conexión no es a `flowpos_test`); datos de prueba con ids altos o marcador propio y limpieza al final de cada test. Un test nuevo de caracterización debe fallar contra el código anterior al fix. `tests/GuardEndpointsTest.php` falla si un script de escritura de `controllers/` no declara su guard CSRF y su control de permiso (`requireAjaxEndpoint('<modulo>')`, `requireAjaxEndpoint(null)`, `tienePermisoNombre`/`esAdministrador`); las excepciones por diseño (`auth/login.php`, `auth/logout.php`, `usuarios/ajax_cambiar_clave_perfil.php`) están listadas en el test. CI: `.github/workflows/ci.yml` corre `php tests/run.php` con MariaDB en PHP 8.2 y 8.3, y `.github/dependabot.yml` vigila composer y las actions.
+- **Tests**: `php tests/run.php` corre cada `tests/*Test.php` en su propio proceso, luego `scripts/check-escape.php`, el lint y PHPStan (de `vendor/bin/`, o `tools/phpstan.phar` si no hay `vendor/`), y sale con 1 si algo falla; un test que no imprime ningún `OK` o imprime `FALLA` también cuenta como fallo, y sin `.env` la carga termina con código 1 (antes `die()` daba un falso verde); es el comando de verificación del proyecto (la configuración local `.baton.conf` está en `.gitignore`). `tests/bootstrap.php` apunta la app a `flowpos_test` (`run.php` la borra y la recrea desde `database/schema.sql` en cada corrida, nunca clona `flowpos`; un test suelto exige que `run.php` ya la haya creado y aborta si la conexión no es a `flowpos_test`); datos de prueba con ids altos o marcador propio y limpieza al final de cada test. Un test nuevo de caracterización debe fallar contra el código anterior al fix. `tests/GuardEndpointsTest.php` falla si un script de escritura de `controllers/` no declara su guard CSRF y su control de permiso (`requireAjaxEndpoint('<modulo>')`, `requireAjaxEndpoint(null)`, `tienePermisoNombre`/`esAdministrador`); las excepciones por diseño (`auth/login.php`, `auth/logout.php`, `usuarios/ajax_cambiar_clave_perfil.php`) están listadas en el test. CI: `.github/workflows/ci.yml` corre `php tests/run.php` con MariaDB en PHP 8.3 y 8.4 (`tests/bootstrap.php` convierte cualquier deprecación en `FALLA`), y `.github/dependabot.yml` vigila composer y las actions.
 - **PHPStan**: nivel 1 con `phpstan-baseline.neon` (335 hallazgos heredados, la mayoría variables de vistas); `vendor/bin/phpstan analyse --memory-limit=512M` (o `php tools/phpstan.phar analyse …`) debe terminar sin errores. El baseline solo se regenera cuando baja.
 
 ### Tablas Principales de la Base de Datos
@@ -198,10 +198,13 @@ Se asignan en `$_SESSION['mensaje']` (cadena de texto) y `$_SESSION['icono']` (�
 
 ### Generación de PDFs
 
-Los recibos se generan con TCPDF desde `libs/TCPDF-main/`. Los PDFs se emiten marcados como "sin valor fiscal".
+Los recibos se generan con TCPDF desde `libs/TCPDF-main/` (6.11.4, sin `examples/` ni `tools/`; requiere `ext-curl`). Se mantiene en la rama 6.x, que ya no recibe parches de seguridad, porque la 7.x exige Composer en ejecución. Los PDFs se emiten marcados como "sin valor fiscal".
 
 ### Errores conocidos y lecciones aprendidas
 
+- **Un test siembra su propio rol**: otros tests vacían `rol`, así que no dar por hecho que existe el `idrol` 1 de `schema.sql`; un usuario de prueba "administrador" sin su fila de rol responde "sin permisos".
+- **Código que termina con `exit()` o emite el PDF se prueba en un proceso aparte**: el test se relanza con un argumento (`proc_open`) y reenvía el stderr del hijo para no perder las líneas `FALLA` (`tests/ReciboPdfTest.php`, `tests/ClaveCostoTest.php`).
+- **El coste de bcrypt es explícito (`Usuario::CLAVE_COSTO`), nunca el valor por defecto de PHP**: hashear con `Usuario::hashearClave()`. PHP 8.4 subió el defecto de 10 a 12 y el hash descartable del login (`AuthController::HASH_DESCARTABLE`) debe costar lo mismo que los reales; si cambia el coste, regenerar ese hash y los de `database/seed.sql` (`tests/ClaveCostoTest.php`).
 - **Una regla de negocio con dos caminos de entrada debe vivir en un solo lugar y probarse por ambos**: el botón de estado de usuarios impedía desactivar al último administrador, pero el formulario de edición (`estado=0`) no, y tampoco cerraba las sesiones. Al añadir una restricción a un endpoint, buscar los otros que mutan el mismo campo (`grep` del nombre de la columna) y cubrirlos con un test que falle contra el código anterior (`tests/UsuarioGuardsTest.php`).
 - **Un `UPDATE` que escribe todas las columnas pisa con NULL las que el formulario no envía**: `UsuarioController::actualizar()` dejaba `idsucursal` en NULL en cada edición porque el formulario no tiene ese campo. Los campos fuera del formulario se rellenan desde el registro actual antes de actualizar.
 - **Revertir stock exige la misma atomicidad que descontarlo**: `Compra::cancelar()` resta con `WHERE stock >= :n` y comprueba `rowCount()`; si la mercadería ya se vendió, lanza un mensaje de negocio en vez de depender del `CHECK` de la BD. Una compra cancelada no se reactiva (`actualizarEstado($id, 1)` solo toca filas activas).

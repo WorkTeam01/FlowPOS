@@ -7,6 +7,24 @@ y el versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-26
+
+### Added
+
+- **Soporte de PHP 8.4**: el CI prueba 8.3 y 8.4, y una deprecación hace fallar los tests.
+- **Tests nuevos**: generación del recibo PDF (`ReciboPdfTest`) y coste de las contraseñas (`ClaveCostoTest`).
+
+### Changed
+
+- **TCPDF 6.7.5 → 6.11.4**: compatible con PHP 8.4. Requiere la extensión `curl`; ya no se incluyen sus carpetas `examples/` y `tools/`.
+- PHPStan 2.4.0 → 2.4.1.
+- **PHP 8.3 como mínimo** (antes 8.2, que deja de recibir parches de seguridad el 2026-12-31).
+
+### Security
+
+- **Coste de bcrypt fijo en 12** (`Usuario::CLAVE_COSTO`), incluido el hash descartable del login, para que PHP 8.4 no permita distinguir cuentas existentes por el tiempo de respuesta. Los hashes antiguos se renuevan al iniciar sesión.
+- La actualización de TCPDF incorpora las correcciones de CVE-2024-51058, CVE-2024-56519, CVE-2024-56521, CVE-2024-56522 y CVE-2024-56527.
+
 ## [1.4.0] - 2026-12-21
 
 ### Added

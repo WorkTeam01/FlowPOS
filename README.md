@@ -12,7 +12,7 @@ Punto de venta e inventario web, open source, construido con PHP, MariaDB y Admi
 
 Base reutilizable para proyectos de punto de venta y referencia de una arquitectura MVC clásica, sin framework.
 
-![PHP](https://img.shields.io/badge/PHP-8.2%2B-777BB4?logo=php&logoColor=white)
+![PHP](https://img.shields.io/badge/PHP-8.3%2B-777BB4?logo=php&logoColor=white)
 ![MariaDB/MySQL](https://img.shields.io/badge/DB-MariaDB%20%7C%20MySQL-003545?logo=mariadb&logoColor=white)
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 ![Status](https://img.shields.io/badge/status-active-success)
@@ -38,7 +38,7 @@ Base reutilizable para proyectos de punto de venta y referencia de una arquitect
 
 | Capa       | Tecnologías                                                                 |
 | ---------- | --------------------------------------------------------------------------- |
-| Backend    | PHP 8.2+, MariaDB/MySQL, PDO                                                |
+| Backend    | PHP 8.3+, MariaDB/MySQL, PDO                                                |
 | Frontend   | Bootstrap 4, AdminLTE 3, jQuery, Chart.js, DataTables, Select2, SweetAlert2 |
 | Librerías  | TCPDF, FontAwesome, Moment.js                                               |
 | Desarrollo | PHPStan y php-parallel-lint (Composer, solo `require-dev`), GitHub Actions  |
@@ -70,7 +70,7 @@ Catálogo, categorías, precios y control de stock.
 ### Requisitos
 
 - Apache 2.4+ con `mod_rewrite` y `mod_headers`
-- PHP 8.2+ con las extensiones `pdo_mysql`, `gd`, `mbstring` y `zip`
+- PHP 8.3+ con las extensiones `pdo_mysql`, `gd`, `mbstring`, `zip` y `curl`
 - MariaDB 10.4+ o MySQL 5.7+ (las migraciones incrementales usan sintaxis de MariaDB, como `IF NOT EXISTS`)
 - XAMPP o LAMP (recomendado en local)
 
@@ -90,7 +90,7 @@ cp .env.example .env
 | Variable       | Descripción                                           | Ejemplo                     |
 | -------------- | ----------------------------------------------------- | --------------------------- |
 | `APP_NAME`     | Nombre visible de la aplicación                       | `FlowPOS`                   |
-| `APP_VERSION`  | Versión vigente; también versiona los assets JS y CSS | `1.4.0`                     |
+| `APP_VERSION`  | Versión vigente; también versiona los assets JS y CSS | `1.5.0`                     |
 | `APP_CURRENCY` | Símbolo de moneda                                     | `Bs`, `$`, `€`, `S/`        |
 | `APP_URL`      | URL base, debe terminar en `/`                        | `http://localhost/FlowPOS/` |
 | `TIMEZONE`     | Zona horaria                                          | `America/La_Paz`            |
@@ -142,7 +142,7 @@ Abre `http://localhost/FlowPOS/`.
 
 ### Actualizar una instalación existente
 
-1. Haz un dump de la base.
+1. Haz un dump de la base y confirma los [requisitos](#requisitos): desde 1.5.0 se necesitan PHP 8.3+ y la extensión `curl`.
 2. Aplica en orden alfabético las migraciones de `database/migrations/` que aún no tengas; todas son idempotentes. `database/migrations/legacy/` solo sirve para bases anteriores a 1.2.0.
 3. Sube `APP_VERSION` en `.env`: los JS y CSS se sirven con `?v=APP_VERSION` y, sin el cambio, el navegador conserva la copia anterior.
 
@@ -158,7 +158,7 @@ php tests/run.php                  # todos los tests, guard de escape, lint y PH
 php tests/VentaStockTest.php       # un test suelto (requiere que run.php haya creado flowpos_test)
 ```
 
-`run.php` falla si un test no corre, no imprime `OK` o reporta una falla. PHPStan usa el nivel 1 con un baseline de hallazgos heredados que solo puede bajar. El mismo comando corre en CI (GitHub Actions) con PHP 8.2 y 8.3.
+`run.php` falla si un test no corre, no imprime `OK`, reporta una falla o provoca una deprecación de PHP. PHPStan usa el nivel 1 con un baseline de hallazgos heredados que solo puede bajar. El mismo comando corre en CI (GitHub Actions) con PHP 8.3 y 8.4.
 
 ## Arquitectura
 
