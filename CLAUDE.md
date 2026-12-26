@@ -202,6 +202,7 @@ Los recibos se generan con TCPDF desde `libs/TCPDF-main/` (6.11.4, sin `examples
 
 ### Errores conocidos y lecciones aprendidas
 
+- **bcrypt y bytes nulos**: `password_verify` trunca la clave en el byte nulo y `password_hash` lanza `ValueError`. El login rechaza esas claves antes de buscar la cuenta y cuenta el intento como fallo; en el login, registrar el fallo antes de cualquier trabajo que pueda lanzar una excepción (`tests/ClaveCostoTest.php`).
 - **Un test siembra su propio rol**: otros tests vacían `rol`, así que no dar por hecho que existe el `idrol` 1 de `schema.sql`; un usuario de prueba "administrador" sin su fila de rol responde "sin permisos".
 - **Código que termina con `exit()` o emite el PDF se prueba en un proceso aparte**: el test se relanza con un argumento (`proc_open`) y reenvía el stderr del hijo para no perder las líneas `FALLA` (`tests/ReciboPdfTest.php`, `tests/ClaveCostoTest.php`).
 - **El coste de bcrypt es explícito (`Usuario::CLAVE_COSTO`), nunca el valor por defecto de PHP**: hashear con `Usuario::hashearClave()`. PHP 8.4 subió el defecto de 10 a 12 y el hash descartable del login (`AuthController::HASH_DESCARTABLE`) debe costar lo mismo que los reales; un fallo contra un hash más barato completa el trabajo con `Usuario::completarTiempoDeVerificacion()`. Si cambia el coste, regenerar ese hash y los de `database/seed.sql` (`tests/ClaveCostoTest.php`).
